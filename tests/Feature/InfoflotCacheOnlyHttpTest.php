@@ -25,6 +25,7 @@ class InfoflotCacheOnlyHttpTest extends TestCase
             'services.infoflot.search_live' => true,
         ]);
         Cache::flush();
+        config(['services.page_cache' => false]);
         Http::fake([
             'https://restapi.infoflot.com/*' => Http::response(['data' => [['id' => 1]]], 200),
         ]);
@@ -34,7 +35,7 @@ class InfoflotCacheOnlyHttpTest extends TestCase
     {
         $nearest = app(CruiseCatalog::class)->homeNearest();
 
-        $this->assertSame(['china' => [], 'nile' => []], $nearest);
+        $this->assertSame(['china' => [], 'nile' => [], 'turkey' => []], $nearest);
         Http::assertNothingSent();
     }
 
@@ -50,15 +51,17 @@ class InfoflotCacheOnlyHttpTest extends TestCase
 
     public function test_home_nearest_serves_warm_cache_without_api(): void
     {
-        Cache::put('infoflot.home.nearest.v2', [
+        Cache::put('infoflot.home.nearest.v3', [
             'china' => [['id' => 10, 'title' => 'China']],
             'nile' => [['id' => 20, 'title' => 'Nile']],
+            'turkey' => [['id' => 30, 'title' => 'Turkey']],
         ], 3600);
 
         $nearest = app(CruiseCatalog::class)->homeNearest();
 
         $this->assertCount(1, $nearest['china']);
         $this->assertCount(1, $nearest['nile']);
+        $this->assertCount(1, $nearest['turkey']);
         Http::assertNothingSent();
     }
 
@@ -121,7 +124,7 @@ class InfoflotCacheOnlyHttpTest extends TestCase
     {
         config(['services.infoflot.search_live' => false]);
 
-        $page = app(CruiseCatalog::class)->page(['type' => 'river']);
+        $page = app(CruiseCatalog::class)->page(['type' => 'river', 'river' => 96]);
 
         $this->assertTrue($page['searching']);
         $this->assertSame([], $page['results']['items'] ?? []);

@@ -36,14 +36,17 @@ return [
         // Search with filters may still call Infoflot from HTTP when true.
         'search_live' => filter_var(env('INFOFLOT_SEARCH_LIVE', true), FILTER_VALIDATE_BOOL),
         'cache_ttl' => [
-            'home' => (int) env('INFOFLOT_CACHE_HOME', 21600),
-            'page' => (int) env('INFOFLOT_CACHE_PAGE', 21600),
+            'home' => (int) env('INFOFLOT_CACHE_HOME', 129600),
+            'page' => (int) env('INFOFLOT_CACHE_PAGE', 129600),
             'search' => (int) env('INFOFLOT_CACHE_SEARCH', 1800),
-            'buttons' => (int) env('INFOFLOT_CACHE_BUTTONS', 21600),
-            'ships' => (int) env('INFOFLOT_CACHE_SHIPS', 43200),
-            'cruise' => (int) env('INFOFLOT_CACHE_CRUISE', 7200),
+            'buttons' => (int) env('INFOFLOT_CACHE_BUTTONS', 129600),
+            'ships' => (int) env('INFOFLOT_CACHE_SHIPS', 129600),
+            'cruise' => (int) env('INFOFLOT_CACHE_CRUISE', 129600),
         ],
     ],
+
+    'page_cache' => filter_var(env('PAGE_CACHE', true), FILTER_VALIDATE_BOOL),
+    'page_cache_ttl' => (int) env('PAGE_CACHE_TTL', 60),
 
     'tochka' => [
         'url' => env('TOCHKA_URL', 'https://enter.tochka.com/uapi'),

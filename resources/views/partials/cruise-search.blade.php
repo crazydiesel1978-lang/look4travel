@@ -3,10 +3,9 @@
     $cities = $cities ?? [];
     $ships = $ships ?? [];
     $tab = match (true) {
-        ($filters['type'] ?? '') === 'sea' => 'sea',
-        ($filters['type'] ?? '') === 'river' && (string) ($filters['river'] ?? '') === '96' => 'river-world',
-        ($filters['type'] ?? '') === 'river' => 'river-ru',
-        default => 'sea',
+        (string) ($filters['country'] ?? '') === '190' => 'turkey',
+        (string) ($filters['river'] ?? '') === '96' => 'nile',
+        default => 'china',
     };
 
     $destination = '';
@@ -52,44 +51,10 @@
         $cursor = $cursor->copy()->addMonth();
     }
 
-    $seaDestinations = [
-        '' => 'Любое',
-        'region-2' => 'Средиземное море',
-        'region-219' => 'Турция',
-        'region-217' => 'Греция',
-        'region-207' => 'Канарские острова',
-        'region-5' => 'Северная Европа',
-        'region-13' => 'Карибский бассейн',
-        'region-229' => 'Мексика и США',
-        'region-213' => 'Центральная Америка / Панамский канал',
-        'region-214' => 'Южная Америка',
-        'region-8' => 'Азия (Китай, Япония, Ю. Корея)',
-        'region-209' => 'Юго-Восточная Азия',
-        'region-198' => 'Австралия / Новая Зеландия',
-        'region-200' => 'Гавайи / Таити / Тихий океан',
-        'region-231' => 'Галапагосские острова',
-        'region-11' => 'Трансатлантические круизы',
-        'region-199' => 'Арктика / Антарктика',
-        'region-215' => 'Южная Африка и Мадагаскар',
-        'region-220' => 'Египет',
-        'region-230' => 'Кругосветное путешествие',
-    ];
-    $riverRuDestinations = [
-        '' => 'Любое',
-        'river-8' => 'Волга',
-        'route-4' => 'Золотое кольцо',
-        'route-7' => 'Карелия',
-        'route-21' => 'Байкал',
-        'route-22' => 'Енисей',
-    ];
-    $riverWorldDestinations = [
-        '' => 'Любое',
-        'river-96' => 'Нил',
-    ];
     $destinations = match ($tab) {
-        'river-ru' => $riverRuDestinations,
-        'river-world' => $riverWorldDestinations,
-        default => $seaDestinations,
+        'nile' => ['' => 'Нил'],
+        'turkey' => ['' => 'Турция'],
+        default => ['' => 'Китай'],
     };
 
     $durations = [
@@ -113,33 +78,29 @@
     $monthOptions = ['' => 'Любой месяц'] + $months;
 
     $quick = [
-        ['label' => 'Из Сочи', 'query' => ['type' => 'fromSochiAsOnMainSite']],
-        ['label' => 'Китай → Япония', 'query' => ['type' => 'sea', 'country' => 90]],
+        ['label' => 'Китай', 'query' => ['type' => 'sea', 'country' => 90]],
         ['label' => 'Нил', 'query' => ['type' => 'river', 'river' => 96]],
-        ['label' => 'Из Турции', 'query' => ['type' => 'sea', 'country' => 190]],
-        ['label' => 'Русские группы', 'query' => ['group' => 1]],
-        ['label' => 'Без визы', 'query' => ['route' => 107]],
-        ['label' => 'Новый год', 'query' => ['from' => now()->month >= 11 ? now()->year.'-12-20' : (now()->year + 1).'-12-20', 'to' => now()->month >= 11 ? (now()->year + 1).'-01-10' : (now()->year + 2).'-01-10']],
+        ['label' => 'Турция', 'query' => ['type' => 'sea', 'country' => 190]],
     ];
 @endphp
 
 <div class="search-card cruise-search">
     <nav class="cruise-tabs" aria-label="Тип круиза">
-        <a href="{{ route('cruises.index', ['type' => 'sea']) }}" @class(['is-active' => $tab === 'sea'])>Морские круизы</a>
-        <a href="{{ route('cruises.index', ['type' => 'river']) }}" @class(['is-active' => $tab === 'river-ru'])>Речные по России</a>
-        <a href="{{ route('cruises.index', ['type' => 'river', 'river' => 96]) }}" @class(['is-active' => $tab === 'river-world'])>Речные по миру</a>
+        <a href="{{ route('cruises.index', ['type' => 'sea', 'country' => 90]) }}" @class(['is-active' => $tab === 'china'])>Китай</a>
+        <a href="{{ route('cruises.index', ['type' => 'river', 'river' => 96]) }}" @class(['is-active' => $tab === 'nile'])>Нил</a>
+        <a href="{{ route('cruises.index', ['type' => 'sea', 'country' => 190]) }}" @class(['is-active' => $tab === 'turkey'])>Турция</a>
     </nav>
 
     <form class="cruise-search-form" method="get" action="{{ route('cruises.index') }}">
-        @if ($tab === 'sea')
+        @if ($tab === 'nile')
+            <input type="hidden" name="type" value="river">
+            <input type="hidden" name="river" value="96">
+        @elseif ($tab === 'turkey')
             <input type="hidden" name="type" value="sea">
-        @elseif ($tab === 'river-world')
-            <input type="hidden" name="type" value="river">
-            @if ($destination === '' || str_starts_with($destination, 'river-96'))
-                <input type="hidden" name="river" value="96">
-            @endif
+            <input type="hidden" name="country" value="190">
         @else
-            <input type="hidden" name="type" value="river">
+            <input type="hidden" name="type" value="sea">
+            <input type="hidden" name="country" value="90">
         @endif
 
         <div class="cruise-fields">
@@ -265,12 +226,6 @@
             <div class="cruise-quick-list">
                 @foreach ($quick as $chip)
                     <a class="cruise-chip" href="{{ route('cruises.index', $chip['query']) }}">{{ $chip['label'] }}</a>
-                    @if ($chip['label'] === 'Русские группы')
-                        <label class="cruise-chip is-check">
-                            <input type="checkbox" name="group" value="1" @checked($russianService) onchange="this.form.requestSubmit()">
-                            <span>Русский сервис</span>
-                        </label>
-                    @endif
                 @endforeach
             </div>
         </div>

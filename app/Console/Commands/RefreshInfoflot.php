@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Services\Infoflot\CruiseCatalog;
+use App\Services\Infoflot\InfoflotClient;
 use App\Services\Infoflot\InfoflotException;
+use App\Services\Infoflot\InfoflotSnapshot;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -11,15 +13,25 @@ class RefreshInfoflot extends Command
 {
     protected $signature = 'infoflot:refresh';
 
-    protected $description = 'Прогревает кеш Infoflot (главная, каталог и карточки витрины) без нагрузки на HTTP';
+    protected $description = 'Раз в сутки прогревает снимок Infoflot: Китай, Нил и Турция';
 
-    public function handle(CruiseCatalog $catalog): int
+    public function handle(CruiseCatalog $catalog, InfoflotClient $client, InfoflotSnapshot $snapshot): int
     {
         $this->info('Прогрев кеша Infoflot…');
+        ini_set('memory_limit', '768M');
+        set_time_limit(0);
+
+        if (! $client->configured()) {
+            $snapshot->persist(['seconds' => 0], 'Ключ Infoflot не задан.');
+            $this->error('Ключ Infoflot не задан.');
+
+            return self::FAILURE;
+        }
 
         try {
             $result = $catalog->warm();
         } catch (InfoflotException|Throwable $exception) {
+            $snapshot->persist(['seconds' => 0], $exception->getMessage());
             $this->error($exception->getMessage());
 
             return self::FAILURE;
@@ -38,10 +50,14 @@ class RefreshInfoflot extends Command
         );
 
         if (! $result['home'] || ! $result['page']) {
-            $this->warn($line.' (частичный сбой — старый кеш сохранён, где возможно)');
-        } else {
-            $this->info($line);
+            $snapshot->persist($result, 'Витрина Infoflot пустая после прогрева.');
+            $this->error($line.' (витрина пустая, прошлый снимок сохранён)');
+
+            return self::FAILURE;
         }
+
+        $snapshot->persist($result);
+        $this->info($line);
 
         return self::SUCCESS;
     }

@@ -57,7 +57,7 @@ class InfoflotClient
                 foreach ($calls as $name => $call) {
                     $pool->as($name)
                         ->withHeaders(['x-api-key' => $key, 'Accept' => 'application/json'])
-                        ->timeout(10)
+                        ->timeout(25)
                         ->acceptJson()
                         ->get($url.$call['path'], $call['query'] ?? []);
                 }
@@ -91,7 +91,7 @@ class InfoflotClient
 
         return Http::baseUrl(rtrim((string) config('services.infoflot.url'), '/'))
             ->withHeaders(['x-api-key' => $key, 'Accept' => 'application/json'])
-            ->timeout(8)
+            ->timeout(25)
             ->acceptJson();
     }
 

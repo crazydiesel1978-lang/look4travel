@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CachePublicPage;
 use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\ThrottleAggressiveBots;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->append(ForceHttps::class);
         $middleware->append(ThrottleAggressiveBots::class);
+        $middleware->append(CachePublicPage::class);
         $middleware->redirectGuestsTo('/admin/login');
         $middleware->validateCsrfTokens(except: [
             'max/webhook',

@@ -129,7 +129,7 @@
         'heading' => 'Популярные <span>туры</span>',
     ])
 
-    @if ($chinaCruises !== [] || $nileCruises !== [])
+    @if ($chinaCruises !== [] || $nileCruises !== [] || ($turkeyCruises ?? []) !== [])
         <section class="popular home-cruises">
             <div class="wrap">
                 <div class="section-head">
@@ -155,10 +155,24 @@
                     <div class="home-cruises-block">
                         <div class="home-cruises-head">
                             <h3>По Нилу</h3>
-                            <a href="{{ route('cruises.index', ['river' => 96]) }}">Все круизы</a>
+                            <a href="{{ route('cruises.index', ['type' => 'river', 'river' => 96]) }}">Все круизы</a>
                         </div>
                         <div class="cruise-list is-four">
                             @foreach ($nileCruises as $cruise)
+                                @include('cruises.card', ['cruise' => $cruise])
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if (($turkeyCruises ?? []) !== [])
+                    <div class="home-cruises-block">
+                        <div class="home-cruises-head">
+                            <h3>Из Турции</h3>
+                            <a href="{{ route('cruises.index', ['type' => 'sea', 'country' => 190]) }}">Все круизы</a>
+                        </div>
+                        <div class="cruise-list is-four">
+                            @foreach ($turkeyCruises as $cruise)
                                 @include('cruises.card', ['cruise' => $cruise])
                             @endforeach
                         </div>

@@ -23,7 +23,7 @@ class HomePageTest extends TestCase
             'services.infoflot.key' => 'test-key',
             'services.infoflot.url' => 'https://restapi.infoflot.com',
         ]);
-        Cache::forget('infoflot.home.nearest.v2');
+        Cache::forget('infoflot.home.nearest.v3');
         Http::fake([
             'https://restapi.infoflot.com/*' => Http::response(['data' => []], 200),
         ]);
@@ -99,7 +99,7 @@ class HomePageTest extends TestCase
         $response->assertSee('look4travel-cookie-consent', false);
     }
 
-    public function test_home_shows_nearest_china_and_nile_cruises(): void
+    public function test_home_shows_nearest_china_nile_and_turkey_cruises(): void
     {
         $card = [
             'id' => 101,
@@ -128,11 +128,17 @@ class HomePageTest extends TestCase
         $nile['price'] = 112000;
         $nile['photo'] = 'https://example.com/nile-cruise.jpg';
         $nile['type'] = 'Река';
+        $turkey = ['id' => 303, 'title' => 'Стамбул и Кушадасы', 'routeTitle' => 'Стамбул — Кушадасы', 'ship' => 'Costa Venezia'] + $card;
+        $turkey['route'] = 'Стамбул – Кушадасы';
+        $turkey['price'] = 76000;
+        $turkey['photo'] = 'https://example.com/turkey-cruise.jpg';
+        $turkey['type'] = 'Море';
 
-        $this->mock(\App\Services\Infoflot\CruiseCatalog::class, function ($mock) use ($card, $nile) {
+        $this->mock(\App\Services\Infoflot\CruiseCatalog::class, function ($mock) use ($card, $nile, $turkey) {
             $mock->shouldReceive('homeNearest')->once()->andReturn([
                 'china' => [$card, $card, $card, $card],
                 'nile' => [$nile, $nile, $nile, $nile],
+                'turkey' => [$turkey, $turkey, $turkey, $turkey],
             ]);
         });
 
@@ -141,10 +147,13 @@ class HomePageTest extends TestCase
             ->assertSee('Ближайшие')
             ->assertSee('Из Китая')
             ->assertSee('По Нилу')
+            ->assertSee('Из Турции')
             ->assertSee('Шанхай — о. Чеджу')
             ->assertSee('Луксор — Асуан')
+            ->assertSee('Стамбул — Кушадасы')
             ->assertSee('MSC Bellissima')
             ->assertSee('Nile Legend')
+            ->assertSee('Costa Venezia')
             ->assertSee('Ближайшие', false)
             ->assertSee('события', false)
             ->assertSee('Все концерты и шоу')

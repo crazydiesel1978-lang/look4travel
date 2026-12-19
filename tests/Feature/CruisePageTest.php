@@ -37,6 +37,8 @@ class CruisePageTest extends TestCase
             'type' => ['name' => 'Река'],
             'isRussianGroup' => true,
             'ship' => ['id' => 42, 'name' => 'Мстислав Ростропович'],
+            'startCity' => 945,
+            'startCityName' => 'Шанхай',
             'photos' => [['filename' => 'https://example.com/ship.jpg']],
             'description' => '<p>Тихие стоянки у островов.</p>',
             'include' => 'Питание на борту',
@@ -166,16 +168,15 @@ class CruisePageTest extends TestCase
     {
         $this->get('/landingcruise')
             ->assertOk()
-            ->assertSee('Морские круизы')
-            ->assertSee('Речные по России')
-            ->assertSee('Речные по миру')
+            ->assertSee('Китай')
+            ->assertSee('Нил')
+            ->assertSee('Турция')
+            ->assertDontSee('Речные по России')
+            ->assertDontSee('Из Сочи')
+            ->assertDontSee('Круизы MSC')
             ->assertSee('Направление')
-            ->assertSee('Средиземное море')
-            ->assertSee('Карибский бассейн')
-            ->assertSee('Канарские острова')
+            ->assertDontSee('Карибский бассейн')
             ->assertDontSee('Карелия')
-            ->assertDontSee('Байкал')
-            ->assertDontSee('Енисей')
             ->assertSee('Порт отправления')
             ->assertSee('Когда')
             ->assertSee('Длительность')
@@ -183,13 +184,7 @@ class CruisePageTest extends TestCase
             ->assertSee('Гости')
             ->assertSee('Найти круиз')
             ->assertSee('Быстрый выбор')
-            ->assertSee('Из Сочи')
-            ->assertSee('Китай → Япония')
-            ->assertSee('Русский сервис')
-            ->assertSee('Adora Cruises')
-            ->assertSee('Adora Flora City')
-            ->assertSee('Adora Magic City')
-            ->assertSee('Adora Mediterranea')
+            ->assertSee('Мстислав Ростропович')
             ->assertSee('cruise-ship-count', false)
             ->assertSee('Наши менеджеры уже листают картотеки и подбирают туры')
             ->assertSee('cruise-preloader-brand', false)
@@ -201,43 +196,36 @@ class CruisePageTest extends TestCase
             ->assertSee('is-ru', false)
             ->assertSee('Популярные')
             ->assertSee('Круизы из Китая')
-            ->assertSee('Круизы из Сочи')
-            ->assertSee('Круизы MSC')
+            ->assertSee('Круизы по Нилу')
+            ->assertSee('Круизы из Турции')
             ->assertSee('Ярославль — Санкт-Петербург')
-            ->assertSee('Барселона')
-            ->assertSee('Майами')
-            ->assertDontSee('>Москва<')
+            ->assertSee('Шанхай')
             ->assertSee('от 121 303 ₽', false)
             ->assertSee('cruise-list is-four', false)
             ->assertSee('Все круизы')
             ->assertDontSee('cruise-dest', false);
     }
 
-    public function test_sea_destination_filters_by_sailing_region(): void
+    public function test_out_of_scope_search_does_not_leave_showcase(): void
     {
         $this->get('/landingcruise?type=sea&destination=region-2')
             ->assertOk()
-            ->assertSee('Средиземное море');
+            ->assertSee('Популярные')
+            ->assertDontSee('Найдено');
 
-        Http::assertSent(function ($request): bool {
-            if (! str_contains($request->url(), '/cruises')) {
-                return false;
-            }
-
-            return ($request['regions'] ?? null) === '2'
-                && ($request['type'] ?? null) === 'sea';
+        Http::assertNotSent(function ($request): bool {
+            return ($request['regions'] ?? null) === '2';
         });
     }
 
-    public function test_river_russia_direction_keeps_river_regions(): void
+    public function test_nile_search_stays_in_scope(): void
     {
-        $this->get('/landingcruise?type=river')
+        $this->get('/landingcruise?type=river&river=96')
             ->assertOk()
-            ->assertSee('Карелия')
-            ->assertSee('Байкал')
-            ->assertSee('Москва')
-            ->assertDontSee('Карибский бассейн')
-            ->assertDontSee('Барселона');
+            ->assertSee('Найдено')
+            ->assertSee('Нил')
+            ->assertDontSee('Карелия')
+            ->assertDontSee('Карибский бассейн');
     }
 
     public function test_promo_section_lists_cached_offers_and_filters_cruises(): void
@@ -268,49 +256,36 @@ class CruisePageTest extends TestCase
 
         $this->get('/landingcruise?promo=10,11')
             ->assertOk()
-            ->assertSee('Акция «Черная пятница»')
-            ->assertSee('Все акции');
+            ->assertSee('Популярные')
+            ->assertDontSee('Найдено');
 
-        Http::assertSent(function ($request): bool {
-            return str_contains($request->url(), '/cruises')
-                && ($request['suggestions'] ?? null) === '10,11';
+        Http::assertNotSent(function ($request): bool {
+            return ($request['suggestions'] ?? null) === '10,11';
         });
     }
 
     public function test_cruise_search_lists_matches(): void
     {
-        $this->get('/landingcruise?type=river&city=95')
+        $this->get('/landingcruise?type=sea&country=90&city=945')
             ->assertOk()
             ->assertSee('Найдено')
             ->assertSee('Ярославль — Санкт-Петербург')
             ->assertSee('Круизы из Китая');
     }
 
-    public function test_river_russia_tab_shows_only_russian_river_ships(): void
-    {
-        $this->get('/landingcruise?type=river')
-            ->assertOk()
-            ->assertSee('Мстислав Ростропович')
-            ->assertSee('ВодоходЪ ООО')
-            ->assertDontSee('Adora Cruises')
-            ->assertDontSee('Adora Flora City')
-            ->assertDontSee('Al Qassida');
-    }
-
     public function test_cruise_search_filters_by_selected_ships(): void
     {
-        $this->get('/landingcruise?ship[]=1087&ship[]=1089')
+        $this->get('/landingcruise?type=sea&country=90&ship[]=42')
             ->assertOk()
             ->assertSee('Найдено')
-            ->assertSee('Adora Flora City')
-            ->assertSee('2 лайнера');
+            ->assertSee('Мстислав Ростропович');
 
         Http::assertSent(function ($request): bool {
             if (! str_contains($request->url(), '/cruises')) {
                 return false;
             }
 
-            return ($request['ship'] ?? null) === '1087,1089';
+            return ($request['ship'] ?? null) === '42';
         });
     }
 

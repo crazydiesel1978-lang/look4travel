@@ -27,7 +27,7 @@ class SeoPackageTest extends TestCase
             'services.infoflot.key' => 'test-key',
             'services.infoflot.url' => 'https://restapi.infoflot.com',
         ]);
-        Cache::forget('infoflot.home.nearest.v2');
+        Cache::forget('infoflot.home.nearest.v3');
         Http::fake([
             'https://restapi.infoflot.com/*' => Http::response(['data' => []], 200),
         ]);

@@ -9,9 +9,9 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('infoflot:refresh')
-    ->everyFourHours()
+    ->dailyAt('04:00')
     ->timezone('Europe/Moscow')
-    ->withoutOverlapping(30)
+    ->withoutOverlapping(120)
     ->appendOutputTo(storage_path('logs/infoflot-refresh.log'));
 
 Schedule::command('tours:refresh')

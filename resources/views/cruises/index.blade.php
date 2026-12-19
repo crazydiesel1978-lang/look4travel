@@ -1,6 +1,6 @@
 @extends('layouts.site')
 
-@section('title', 'Круизы из Китая и по Нилу — Look4travel')
+@section('title', 'Круизы из Китая, по Нилу и из Турции — Look4travel')
 @section('meta_description', \App\Support\Seo::pageDescription('landingcruise') ?: 'Круизы Look4travel: даты, цены и заявка менеджеру.')
 @section('canonical', '/landingcruise')
 

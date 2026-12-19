@@ -2,26 +2,35 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('attractions', function (Blueprint $table) {
+        $mysql = in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true);
+
+        Schema::create('attractions', function (Blueprint $table) use ($mysql) {
             $table->id();
             $table->string('name');
             $table->string('slug')->unique();
             $table->string('city')->nullable();
             $table->string('country')->nullable();
-            $table->string('source_url', 2000)->nullable()->unique();
+            $sourceUrl = $table->string('source_url', 2000)->nullable();
+            if (! $mysql) {
+                $sourceUrl->unique();
+            }
             $table->longText('description')->nullable();
             $table->timestamps();
         });
 
-        Schema::create('tours', function (Blueprint $table) {
+        Schema::create('tours', function (Blueprint $table) use ($mysql) {
             $table->id();
-            $table->string('source_url', 2000)->unique();
+            $sourceUrl = $table->string('source_url', 2000);
+            if (! $mysql) {
+                $sourceUrl->unique();
+            }
             $table->string('title');
             $table->string('country')->nullable();
             $table->string('route')->nullable();
@@ -70,6 +79,12 @@ return new class extends Migration
             $table->unsignedInteger('price_trpl_rub')->nullable();
             $table->timestamps();
         });
+
+        if ($mysql) {
+            // utf8mb4 unique index cannot cover VARCHAR(2000); hash keeps URL uniqueness.
+            DB::statement('ALTER TABLE `attractions` ADD UNIQUE KEY `attractions_source_url_unique` ((SHA2(`source_url`, 256)))');
+            DB::statement('ALTER TABLE `tours` ADD UNIQUE KEY `tours_source_url_unique` ((SHA2(`source_url`, 256)))');
+        }
     }
 
     public function down(): void
