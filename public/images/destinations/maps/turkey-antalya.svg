@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="Анталья / Лара">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7ec8e3"/>
+      <stop offset="100%" stop-color="#cfeef8"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1f7a9a"/>
+      <stop offset="100%" stop-color="#0f4f66"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <path d="M0 250 C120 210 220 280 340 240 C460 200 520 290 640 250 C760 210 860 270 960 230 L960 540 L0 540 Z" fill="url(#sea)"/>
+  <path d="M0 250 C120 210 220 280 340 240 C460 200 520 290 640 250 C760 210 860 270 960 230 L960 310 C840 340 760 280 640 310 C520 340 460 270 340 300 C220 330 120 280 0 310 Z" fill="#d8b896"/>
+  <circle cx="720" cy="160" r="42" fill="#f4c96b" opacity=".9"/>
+  <rect x="180" y="180" width="28" height="70" fill="#c45c26"/>
+  <rect x="220" y="150" width="36" height="100" fill="#a8481f"/>
+  <rect x="270" y="170" width="24" height="80" fill="#d96a30"/>
+  <text x="48" y="64" fill="#1a2b33" font-family="Georgia, serif" font-size="36" font-weight="700">Antalya / Lara</text>
+  <text x="48" y="104" fill="#35505c" font-family="Arial, sans-serif" font-size="20">город · шопинг · короткий трансфер</text>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="Кемер">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8ed0e8"/>
+      <stop offset="100%" stop-color="#d7f0f8"/>
+    </linearGradient>
+    <linearGradient id="sea2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#17809f"/>
+      <stop offset="100%" stop-color="#0c5368"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky2)"/>
+  <path d="M0 280 L80 160 L160 250 L260 120 L360 230 L480 90 L600 220 L720 110 L840 240 L960 150 L960 540 L0 540 Z" fill="#3d6b4f"/>
+  <path d="M0 320 L100 200 L180 290 L280 160 L380 270 L500 130 L620 260 L740 150 L860 280 L960 190 L960 540 L0 540 Z" fill="#2f5740"/>
+  <path d="M0 360 C140 300 260 400 400 340 C540 280 680 390 820 330 C880 310 930 340 960 320 L960 540 L0 540 Z" fill="url(#sea2)"/>
+  <path d="M0 360 C140 300 260 400 400 340 C540 280 680 390 820 330 C880 310 930 340 960 320 L960 380 C900 400 840 370 780 390 C640 440 500 350 360 400 C220 450 100 390 0 420 Z" fill="#9aa6a0"/>
+  <text x="48" y="64" fill="#1a2b33" font-family="Georgia, serif" font-size="36" font-weight="700">Kemer</text>
+  <text x="48" y="104" fill="#35505c" font-family="Arial, sans-serif" font-size="20">горы · зелень · чаще галька</text>
+</svg>

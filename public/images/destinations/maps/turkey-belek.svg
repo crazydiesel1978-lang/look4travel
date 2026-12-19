@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="Белек">
+  <defs>
+    <linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#79c4e0"/>
+      <stop offset="100%" stop-color="#c8ebf6"/>
+    </linearGradient>
+    <linearGradient id="sea3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a88ab"/>
+      <stop offset="100%" stop-color="#0e5870"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky3)"/>
+  <path d="M0 300 C160 260 280 330 420 290 C560 250 700 340 840 290 C900 270 940 290 960 280 L960 540 L0 540 Z" fill="url(#sea3)"/>
+  <path d="M0 300 C160 260 280 330 420 290 C560 250 700 340 840 290 C900 270 940 290 960 280 L960 350 C900 370 840 340 780 355 C640 390 500 320 360 360 C220 400 100 340 0 365 Z" fill="#e6d2a8"/>
+  <ellipse cx="180" cy="220" rx="70" ry="28" fill="#2f6b45" opacity=".85"/>
+  <ellipse cx="320" cy="200" rx="90" ry="34" fill="#3a7d52" opacity=".9"/>
+  <ellipse cx="500" cy="215" rx="80" ry="30" fill="#2f6b45" opacity=".85"/>
+  <rect x="600" y="170" width="120" height="55" rx="8" fill="#c45c26"/>
+  <rect x="740" y="155" width="90" height="70" rx="8" fill="#a8481f"/>
+  <text x="48" y="64" fill="#1a2b33" font-family="Georgia, serif" font-size="36" font-weight="700">Belek</text>
+  <text x="48" y="104" fill="#35505c" font-family="Arial, sans-serif" font-size="20">песок · семьи · крупные 5★</text>
+</svg>

@@ -1,0 +1,233 @@
+/* Look4travel theme overrides for Mag.Travel cabinet widget */
+#mag-cabinet-widget.mag-cabinet,
+#mag-cabinet-widget .mag-card-block,
+#mag-cabinet-widget .mag-card-block *,
+#mag-cabinet-widget .client-header,
+#mag-cabinet-widget .client-header * {
+    font-family: Manrope, "Segoe UI", sans-serif !important;
+}
+
+#mag-cabinet-widget.mag-cabinet {
+    color: #314155 !important;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96), #f7f9fb 48%),
+        radial-gradient(120% 80% at 0% 0%, rgba(240, 144, 8, 0.08), transparent 55%) !important;
+    border: 1px solid rgba(23, 23, 23, 0.06);
+    border-radius: 22px;
+    padding: 14px 10px 18px;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.8) inset,
+        0 14px 34px rgba(23, 40, 58, 0.08);
+}
+
+#mag-cabinet-widget .client-header {
+    border-bottom: 1px solid #e7edf3;
+    margin-bottom: 14px !important;
+    padding-bottom: 12px !important;
+}
+
+#mag-cabinet-widget .client-header label,
+#mag-cabinet-widget .client-header .col-name label {
+    color: #182230 !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em;
+}
+
+#mag-cabinet-widget .client-header .col-tours select {
+    color: #f09008 !important;
+    background: #fff7ec !important;
+    border: 1px solid #f0c27a !important;
+    border-radius: 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+#mag-cabinet-widget .mag-card-tabs {
+    margin: 0 10px 14px;
+}
+
+#mag-cabinet-widget .mag-card-tabs__items {
+    display: flex;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+#mag-cabinet-widget .mag-card-tabs__items .tab-item {
+    background: #fff !important;
+    border: 1px solid #e5ebf1 !important;
+    border-radius: 12px !important;
+    color: #314155 !important;
+    font-weight: 800 !important;
+    font-size: 12px !important;
+    height: auto !important;
+    min-height: 34px;
+    padding: 7px 10px !important;
+    box-shadow: none !important;
+}
+
+#mag-cabinet-widget.mag-cabinet.info .tab-item-info,
+#mag-cabinet-widget.mag-cabinet.serv .tab-item-serv,
+#mag-cabinet-widget.mag-cabinet.chat .tab-item-chat {
+    border-color: #f09008 !important;
+    border-bottom: 3px solid #f09008 !important;
+    color: #182230 !important;
+    background: #fff7ec !important;
+}
+
+#mag-cabinet-widget .mag-card-block .info-block {
+    background: #fff !important;
+    border: 1px solid #e7edf3 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 10px 24px rgba(23, 40, 58, 0.05);
+}
+
+#mag-cabinet-widget .mag-form-field__label {
+    color: #738190 !important;
+    font-weight: 700 !important;
+    font-size: 11px !important;
+    letter-spacing: 0.02em;
+}
+
+#mag-cabinet-widget .mag-input,
+#mag-cabinet-widget input.mag-input,
+#mag-cabinet-widget textarea,
+#mag-cabinet-widget select {
+    border: 1px solid #e5ebf1 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    color: #182230 !important;
+    font-family: Manrope, "Segoe UI", sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+}
+
+#mag-cabinet-widget .mag-input:focus,
+#mag-cabinet-widget input.mag-input:focus,
+#mag-cabinet-widget textarea:focus,
+#mag-cabinet-widget select:focus {
+    outline: none !important;
+    border-color: #f0c27a !important;
+    box-shadow: 0 0 0 3px rgba(240, 144, 8, 0.15);
+}
+
+#mag-cabinet-widget .row-item {
+    border-color: #eef2f6 !important;
+}
+
+#mag-cabinet-widget .row-item.grey {
+    background: #f7f9fb !important;
+}
+
+#mag-cabinet-widget .btn,
+#mag-cabinet-widget button.btn,
+#mag-cabinet-widget .mag-card-block__info .btn,
+#mag-cabinet-widget .mag-agreement-document-info__group .btn,
+#mag-cabinet-widget .mag-agreement-chat__footer .btn,
+#mag-cabinet-widget .mag-agreement-chat .btn {
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: #f09008 !important;
+    color: #fff !important;
+    font-family: Manrope, "Segoe UI", sans-serif !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em;
+    min-height: 34px;
+    box-shadow: 0 8px 18px rgba(240, 144, 8, 0.22);
+    transition: background .2s ease, transform .2s ease;
+}
+
+#mag-cabinet-widget .btn:hover,
+#mag-cabinet-widget button.btn:hover,
+#mag-cabinet-widget .mag-card-block__info .btn:hover:enabled,
+#mag-cabinet-widget .mag-agreement-chat__footer .btn:hover {
+    background: #e08407 !important;
+    color: #fff !important;
+    border-color: #e08407 !important;
+    transform: translateY(-1px);
+}
+
+#mag-cabinet-widget .mag-card-block__info .btn:disabled,
+#mag-cabinet-widget .btn:disabled {
+    background: #e7edf3 !important;
+    color: #8a97a6 !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+#mag-cabinet-widget .mag-card-block__info .btn {
+    color: #fff !important;
+}
+
+#mag-cabinet-widget .mag-agreement-chat__footer .btn svg,
+#mag-cabinet-widget .mag-agreement-chat .btn svg {
+    fill: #fff !important;
+}
+
+#mag-cabinet-widget .mag-agreement-pay .pay-header {
+    border-bottom-color: #e7edf3 !important;
+}
+
+#mag-cabinet-widget .mag-checkbox + label:before,
+#mag-cabinet-widget input.mag-checkbox + label:before {
+    border-radius: 6px !important;
+    border-color: #d7e1ea !important;
+}
+
+#mag-cabinet-widget input.mag-checkbox:checked + label:before,
+#mag-cabinet-widget input.mag-checkbox:not(:disabled):active + label:before {
+    background-color: #f09008 !important;
+    border-color: #f09008 !important;
+}
+
+#mag-cabinet-widget a,
+#mag-cabinet-widget .row-link,
+#mag-cabinet-widget .mag-text a {
+    color: #f09008 !important;
+    font-size: 12px !important;
+    font-weight: 700;
+}
+
+#mag-cabinet-widget .mag-text,
+#mag-cabinet-widget .row-item,
+#mag-cabinet-widget .col-name,
+#mag-cabinet-widget .col-sum,
+#mag-cabinet-widget .col-status,
+#mag-cabinet-widget .message-content-wrapper {
+    font-size: 12px !important;
+}
+
+#mag-cabinet-widget .mag-card-block .row-item-empty {
+    font-size: 14px !important;
+}
+
+#mag-cabinet-widget a:hover,
+#mag-cabinet-widget .row-link:hover {
+    color: #e08407 !important;
+}
+
+#mag-cabinet-widget .mag-agreement-manager-block,
+#mag-cabinet-widget .manager-block-info {
+    border-radius: 18px;
+}
+
+#mag-cabinet-widget .error {
+    color: #c62828 !important;
+}
+
+#mag-cabinet-widget .error h2 {
+    font-family: Manrope, "Segoe UI", sans-serif !important;
+    font-size: 16px !important;
+    letter-spacing: -0.02em;
+}
+
+#mag-cabinet-widget .mag-agreement-document .btn span,
+#mag-cabinet-widget .mag-card-block__info .btn span {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+}

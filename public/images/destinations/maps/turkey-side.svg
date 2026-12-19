@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="Сиде">
+  <defs>
+    <linearGradient id="sky4" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#86cce6"/>
+      <stop offset="100%" stop-color="#d3eef8"/>
+    </linearGradient>
+    <linearGradient id="sea4" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1c82a3"/>
+      <stop offset="100%" stop-color="#0f556c"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky4)"/>
+  <path d="M0 310 C150 270 260 350 400 300 C540 250 680 350 820 300 C890 275 940 300 960 290 L960 540 L0 540 Z" fill="url(#sea4)"/>
+  <path d="M0 310 C150 270 260 350 400 300 C540 250 680 350 820 300 C890 275 940 300 960 290 L960 360 C900 380 840 350 780 365 C640 405 500 330 360 375 C220 420 110 350 0 375 Z" fill="#e8d4aa"/>
+  <path d="M560 210 L610 180 L660 210 L660 280 L560 280 Z" fill="#c9b18a"/>
+  <rect x="575" y="225" width="18" height="40" fill="#8a7350"/>
+  <rect x="605" y="235" width="18" height="30" fill="#8a7350"/>
+  <rect x="630" y="220" width="18" height="45" fill="#8a7350"/>
+  <circle cx="200" cy="150" r="36" fill="#f2c76a"/>
+  <text x="48" y="64" fill="#1a2b33" font-family="Georgia, serif" font-size="36" font-weight="700">Side</text>
+  <text x="48" y="104" fill="#35505c" font-family="Arial, sans-serif" font-size="20">песок · античность рядом</text>
+</svg>

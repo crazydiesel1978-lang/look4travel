@@ -1,0 +1,356 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class CruisePageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed();
+        config([
+            'services.infoflot.key' => 'test-key',
+            'services.infoflot.live_http' => true,
+            'services.infoflot.search_live' => true,
+        ]);
+
+        $cruise = [
+            'id' => 15,
+            'name' => 'CODE',
+            'beautifulName' => 'Северная Венеция',
+            'routeShort' => 'Ярославль – Санкт-Петербург',
+            'route' => 'Ярославль – Кижи – Санкт-Петербург',
+            'dateStart' => '2027-05-23 00:00:00',
+            'dateEnd' => '2027-05-30 00:00:00',
+            'nights' => 7,
+            'startCityName' => 'Ярославль',
+            'min_price_rur' => 121303,
+            'minPriceUsd' => 1400,
+            'type' => ['name' => 'Река'],
+            'isRussianGroup' => true,
+            'ship' => ['id' => 42, 'name' => 'Мстислав Ростропович'],
+            'photos' => [['filename' => 'https://example.com/ship.jpg']],
+            'description' => '<p>Тихие стоянки у островов.</p>',
+            'include' => 'Питание на борту',
+            'timetable' => [[
+                'place' => 'Луксор (Египет)',
+                'dateArrival' => '2027-05-23 08:00:00',
+                'dateDeparture' => '2027-05-23 18:00:00',
+                'description' => 'Посещение долины.',
+                'excursions' => [[
+                    'name' => 'Экскурсия с посещением Долины Царей, колоссов Мемнона и Храма Хатшепсут',
+                    'description' => '',
+                ]],
+            ]],
+        ];
+
+        Http::fake([
+            'https://restapi.infoflot.com/cities-departures*seaAsOnMainSite*' => Http::response([
+                'data' => [
+                    ['id' => 273, 'name' => 'Барселона'],
+                    ['id' => 945, 'name' => 'Майами'],
+                ],
+            ]),
+            'https://restapi.infoflot.com/cities-departures*riverAsOnMainSite*' => Http::response([
+                'data' => [['id' => 95, 'name' => 'Москва']],
+            ]),
+            'https://restapi.infoflot.com/cities-departures*riverForeignAsOnMainSite*' => Http::response([
+                'data' => [['id' => 537, 'name' => 'Луксор']],
+            ]),
+            'https://restapi.infoflot.com/ships/42*' => Http::response([
+                'id' => 42,
+                'name' => 'Мстислав Ростропович',
+                'typeName' => 'Речной теплоход',
+                'operatorBrandName' => 'Инфофлот',
+                'descriptionBig' => '<p>Комфортный лайнер для круизов по Волге.</p><p>РАЗМЕЩЕНИЕ</p><p>Уютные каюты на всех палубах.</p><p>ПИТАНИЕ</p><p>Ресторан шведской линии.</p>',
+                'techSpecifications' => [
+                    'length' => 129.1,
+                    'width' => 16.7,
+                    'passengers' => 216,
+                    'decks' => 4,
+                ],
+                'photos' => [
+                    ['filename' => 'https://example.com/ship-1.jpg', 'description' => 'Салон'],
+                    ['filename' => 'https://example.com/ship-2.jpg', 'description' => 'Палуба'],
+                ],
+                'cabinTypes' => [[
+                    'id' => 7,
+                    'name' => 'Люкс с балконом',
+                    'photos' => [
+                        'https://example.com/cabin-1.jpg',
+                        'https://example.com/cabin-2.jpg',
+                        'https://example.com/cabin-3.jpg',
+                    ],
+                ]],
+            ]),
+            'https://restapi.infoflot.com/ships*' => Http::response([
+                'data' => [
+                    [
+                        'id' => 1087,
+                        'name' => 'Adora Flora City',
+                        'type' => 22,
+                        'operatorId' => 514,
+                        'operatorName' => 'Adora Cruises',
+                        'operatorBrandName' => 'Adora Cruises',
+                    ],
+                    [
+                        'id' => 1089,
+                        'name' => 'Adora Magic City',
+                        'type' => 22,
+                        'operatorId' => 514,
+                        'operatorName' => 'Adora Cruises',
+                        'operatorBrandName' => 'Adora Cruises',
+                    ],
+                    [
+                        'id' => 1090,
+                        'name' => 'Adora Mediterranea',
+                        'type' => 22,
+                        'operatorId' => 514,
+                        'operatorName' => 'Adora Cruises',
+                        'operatorBrandName' => 'Adora Cruises',
+                    ],
+                    [
+                        'id' => 42,
+                        'name' => 'Мстислав Ростропович',
+                        'type' => 2,
+                        'operatorId' => 64,
+                        'operatorName' => 'ВодоходЪ ООО',
+                        'operatorBrandName' => '',
+                    ],
+                    [
+                        'id' => 1020,
+                        'name' => 'Jaz Al Qassida',
+                        'type' => 12,
+                        'operatorId' => 486,
+                        'operatorName' => 'Речные линии (Jaz Cruises, Al Qassida)',
+                        'operatorBrandName' => 'Al Qassida',
+                    ],
+                ],
+                'pagination' => ['pages' => ['total' => 1], 'records' => ['total' => 5]],
+            ]),
+            'https://restapi.infoflot.com/cruises/15/cabins*' => Http::response([
+                'svgScheme' => ['url' => 'https://example.com/scheme.svg'],
+                'prices' => [
+                    7 => [
+                        'type_name' => 'Люкс с балконом',
+                        'type_description' => '<p>Просторная каюта с видом на воду.</p>',
+                        'prices' => ['main_bottom_currencies' => ['rub' => 185000]],
+                        'services' => [
+                            ['name' => 'Балкон'],
+                            ['name' => 'Мини-бар'],
+                        ],
+                    ],
+                ],
+            ]),
+            'https://restapi.infoflot.com/cruises/15' => Http::response($cruise),
+            'https://restapi.infoflot.com/cruises*' => Http::response([
+                'data' => [[
+                    ...$cruise,
+                    'minPriceRub' => 121303,
+                    'prices' => ['old' => 150000],
+                ]],
+                'pagination' => ['records' => ['total' => 12], 'pages' => ['total' => 1]],
+            ]),
+        ]);
+    }
+
+    public function test_cruise_page_shows_search_banners_and_destinations(): void
+    {
+        $this->get('/landingcruise')
+            ->assertOk()
+            ->assertSee('Морские круизы')
+            ->assertSee('Речные по России')
+            ->assertSee('Речные по миру')
+            ->assertSee('Направление')
+            ->assertSee('Средиземное море')
+            ->assertSee('Карибский бассейн')
+            ->assertSee('Канарские острова')
+            ->assertDontSee('Карелия')
+            ->assertDontSee('Байкал')
+            ->assertDontSee('Енисей')
+            ->assertSee('Порт отправления')
+            ->assertSee('Когда')
+            ->assertSee('Длительность')
+            ->assertSee('Лайнер')
+            ->assertSee('Гости')
+            ->assertSee('Найти круиз')
+            ->assertSee('Быстрый выбор')
+            ->assertSee('Из Сочи')
+            ->assertSee('Китай → Япония')
+            ->assertSee('Русский сервис')
+            ->assertSee('Adora Cruises')
+            ->assertSee('Adora Flora City')
+            ->assertSee('Adora Magic City')
+            ->assertSee('Adora Mediterranea')
+            ->assertSee('cruise-ship-count', false)
+            ->assertSee('Наши менеджеры уже листают картотеки и подбирают туры')
+            ->assertSee('cruise-preloader-brand', false)
+            ->assertSee('cruise-preloader', false)
+            ->assertSee('Нужна помощь с подбором круиза')
+            ->assertSee('tv-moduleid-996827', false)
+            ->assertSee('Северная Венеция')
+            ->assertSee('−19%')
+            ->assertSee('is-ru', false)
+            ->assertSee('Популярные')
+            ->assertSee('Круизы из Китая')
+            ->assertSee('Круизы из Сочи')
+            ->assertSee('Круизы MSC')
+            ->assertSee('Ярославль — Санкт-Петербург')
+            ->assertSee('Барселона')
+            ->assertSee('Майами')
+            ->assertDontSee('>Москва<')
+            ->assertSee('от 121 303 ₽', false)
+            ->assertSee('cruise-list is-four', false)
+            ->assertSee('Все круизы')
+            ->assertDontSee('cruise-dest', false);
+    }
+
+    public function test_sea_destination_filters_by_sailing_region(): void
+    {
+        $this->get('/landingcruise?type=sea&destination=region-2')
+            ->assertOk()
+            ->assertSee('Средиземное море');
+
+        Http::assertSent(function ($request): bool {
+            if (! str_contains($request->url(), '/cruises')) {
+                return false;
+            }
+
+            return ($request['regions'] ?? null) === '2'
+                && ($request['type'] ?? null) === 'sea';
+        });
+    }
+
+    public function test_river_russia_direction_keeps_river_regions(): void
+    {
+        $this->get('/landingcruise?type=river')
+            ->assertOk()
+            ->assertSee('Карелия')
+            ->assertSee('Байкал')
+            ->assertSee('Москва')
+            ->assertDontSee('Карибский бассейн')
+            ->assertDontSee('Барселона');
+    }
+
+    public function test_promo_section_lists_cached_offers_and_filters_cruises(): void
+    {
+        \Illuminate\Support\Facades\Cache::put('infoflot.promos.v1', [
+            ['ids' => '10,11', 'title' => 'Акция «Черная пятница»', 'text' => 'Скидка на выбранные даты.', 'count' => 4],
+            ['ids' => '12', 'title' => 'Круизы в рассрочку', 'text' => 'Оплата частями.', 'count' => 2],
+            ['ids' => '13', 'title' => 'Дети бесплатно', 'text' => 'Ребёнок едет бесплатно.', 'count' => 3],
+            ['ids' => '14', 'title' => 'Акция «Лишняя»', 'text' => 'Не показываем в превью.', 'count' => 1],
+        ], 600);
+
+        $this->get('/landingcruise')
+            ->assertOk()
+            ->assertSee('Акции')
+            ->assertSee('Акция «Черная пятница»')
+            ->assertSee('Круизы в рассрочку')
+            ->assertSee('Дети бесплатно')
+            ->assertSee('Смотреть все акции')
+            ->assertSee('Подробнее')
+            ->assertSee('data-promo-dialog', false)
+            ->assertDontSee('Акция «Лишняя»')
+            ->assertSee('4 круиза');
+
+        $this->get('/landingcruise/akcii')
+            ->assertOk()
+            ->assertSee('Акция «Лишняя»')
+            ->assertSee('Акция «Черная пятница»');
+
+        $this->get('/landingcruise?promo=10,11')
+            ->assertOk()
+            ->assertSee('Акция «Черная пятница»')
+            ->assertSee('Все акции');
+
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), '/cruises')
+                && ($request['suggestions'] ?? null) === '10,11';
+        });
+    }
+
+    public function test_cruise_search_lists_matches(): void
+    {
+        $this->get('/landingcruise?type=river&city=95')
+            ->assertOk()
+            ->assertSee('Найдено')
+            ->assertSee('Ярославль — Санкт-Петербург')
+            ->assertSee('Круизы из Китая');
+    }
+
+    public function test_river_russia_tab_shows_only_russian_river_ships(): void
+    {
+        $this->get('/landingcruise?type=river')
+            ->assertOk()
+            ->assertSee('Мстислав Ростропович')
+            ->assertSee('ВодоходЪ ООО')
+            ->assertDontSee('Adora Cruises')
+            ->assertDontSee('Adora Flora City')
+            ->assertDontSee('Al Qassida');
+    }
+
+    public function test_cruise_search_filters_by_selected_ships(): void
+    {
+        $this->get('/landingcruise?ship[]=1087&ship[]=1089')
+            ->assertOk()
+            ->assertSee('Найдено')
+            ->assertSee('Adora Flora City')
+            ->assertSee('2 лайнера');
+
+        Http::assertSent(function ($request): bool {
+            if (! str_contains($request->url(), '/cruises')) {
+                return false;
+            }
+
+            return ($request['ship'] ?? null) === '1087,1089';
+        });
+    }
+
+    public function test_cruise_page_shows_one_cruise(): void
+    {
+        $this->get('/landingcruise/15')
+            ->assertOk()
+            ->assertSee('Северная Венеция')
+            ->assertSee('Мстислав Ростропович')
+            ->assertSee('Питание на борту')
+            ->assertSee('Ярославль – Кижи – Санкт-Петербург')
+            ->assertSee('cruise-day', false)
+            ->assertSee('Экскурсия с посещением Долины Царей, колоссов Мемнона и Храма Хатшепсут', false)
+            ->assertSee('scheme-modal', false)
+            ->assertSee('https://example.com/scheme.svg', false)
+            ->assertSee('Люкс с балконом')
+            ->assertSee('cabin-modal', false)
+            ->assertSee('https://example.com/cabin-1.jpg', false)
+            ->assertSee('https://example.com/cabin-2.jpg', false)
+            ->assertSee('https://example.com/cabin-3.jpg', false)
+            ->assertSee('от 185 000 ₽', false)
+            ->assertSee('Комфортный лайнер для круизов по Волге.')
+            ->assertSee('cruise-ship-section', false)
+            ->assertSee('РАЗМЕЩЕНИЕ')
+            ->assertSee('Уютные каюты на всех палубах.')
+            ->assertSee('ПИТАНИЕ')
+            ->assertSee('Ресторан шведской линии.')
+            ->assertSee('Речной теплоход')
+            ->assertSee('129,1 м', false)
+            ->assertSee('https://example.com/ship-1.jpg', false)
+            ->assertSee('https://example.com/ship-2.jpg', false)
+            ->assertSee('ship-photo-modal', false);
+    }
+
+    public function test_admin_integration_page_is_available(): void
+    {
+        $this->actingAs(User::query()->first());
+
+        $this->get('/admin/integrations')
+            ->assertOk()
+            ->assertSee('Infoflot');
+    }
+}

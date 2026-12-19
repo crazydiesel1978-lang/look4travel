@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Look4travel">
+  <defs>
+    <linearGradient id="body" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffb445"/>
+      <stop offset="45%" stop-color="#f09008"/>
+      <stop offset="100%" stop-color="#d97800"/>
+    </linearGradient>
+    <radialGradient id="glassL" cx="36%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#fff7ea"/>
+      <stop offset="42%" stop-color="#ffcf7a" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#c86a00" stop-opacity=".22"/>
+    </radialGradient>
+    <radialGradient id="glassR" cx="36%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#fff7ea"/>
+      <stop offset="42%" stop-color="#ffcf7a" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#c86a00" stop-opacity=".22"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="14" fill="#ffffff"/>
+
+  <!-- hinge / bridge -->
+  <path d="M23.8 17.6c2.4-3.6 5.8-5.4 8.2-5.4s5.8 1.8 8.2 5.4c.55.8-.1 1.85-1.05 1.6-1.85-.45-4.1-.75-7.15-.75s-5.3.3-7.15.75c-.95.25-1.6-.8-1.05-1.6Z" fill="url(#body)"/>
+  <circle cx="32" cy="16.5" r="2.35" fill="#ffffff"/>
+
+  <!-- left lens -->
+  <circle cx="22.2" cy="35.2" r="13.6" fill="url(#body)"/>
+  <circle cx="22.2" cy="35.2" r="9.5" fill="url(#glassL)"/>
+  <path d="M15.4 28.6c2.1-2.8 5.5-3.8 8.4-2.7" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+
+  <!-- right lens -->
+  <circle cx="41.8" cy="35.2" r="13.6" fill="url(#body)"/>
+  <circle cx="41.8" cy="35.2" r="9.5" fill="url(#glassR)"/>
+  <path d="M35 28.6c2.1-2.8 5.5-3.8 8.4-2.7" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+</svg>
