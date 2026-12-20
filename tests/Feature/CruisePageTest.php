@@ -168,10 +168,9 @@ class CruisePageTest extends TestCase
     {
         $this->get('/landingcruise')
             ->assertOk()
-            ->assertSee('Китай')
-            ->assertSee('Нил')
-            ->assertSee('Турция')
-            ->assertDontSee('Речные по России')
+            ->assertSee('Морские круизы')
+            ->assertSee('Речные по России')
+            ->assertSee('Речные по миру')
             ->assertDontSee('Из Сочи')
             ->assertDontSee('Круизы MSC')
             ->assertSee('Направление')
@@ -195,9 +194,6 @@ class CruisePageTest extends TestCase
             ->assertSee('−19%')
             ->assertSee('is-ru', false)
             ->assertSee('Популярные')
-            ->assertSee('Круизы из Китая')
-            ->assertSee('Круизы по Нилу')
-            ->assertSee('Круизы из Турции')
             ->assertSee('Ярославль — Санкт-Петербург')
             ->assertSee('Шанхай')
             ->assertSee('от 121 303 ₽', false)
@@ -223,9 +219,51 @@ class CruisePageTest extends TestCase
         $this->get('/landingcruise?type=river&river=96')
             ->assertOk()
             ->assertSee('Найдено')
-            ->assertSee('Нил')
+            ->assertSee('Речные по миру')
             ->assertDontSee('Карелия')
             ->assertDontSee('Карибский бассейн');
+    }
+
+    public function test_sea_tab_searches_sea_cruises(): void
+    {
+        $this->get('/landingcruise?type=sea')
+            ->assertOk()
+            ->assertSee('Найдено')
+            ->assertSee('Морские круизы');
+
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), '/cruises')
+                && ($request['type'] ?? null) === 'sea'
+                && (string) ($request['limit'] ?? '') === '12';
+        });
+    }
+
+    public function test_russian_river_tab_searches_russian_rivers(): void
+    {
+        $this->get('/landingcruise?type=river')
+            ->assertOk()
+            ->assertSee('Найдено')
+            ->assertSee('Речные по России');
+
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), '/cruises')
+                && ($request['type'] ?? null) === 'riverAsOnMainSite'
+                && (string) ($request['limit'] ?? '') === '12';
+        });
+    }
+
+    public function test_world_river_tab_searches_foreign_rivers(): void
+    {
+        $this->get('/landingcruise?type=riverForeign')
+            ->assertOk()
+            ->assertSee('Найдено')
+            ->assertSee('Речные по миру');
+
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), '/cruises')
+                && ($request['type'] ?? null) === 'riverForeignAsOnMainSite'
+                && (string) ($request['limit'] ?? '') === '12';
+        });
     }
 
     public function test_promo_section_lists_cached_offers_and_filters_cruises(): void
@@ -266,16 +304,16 @@ class CruisePageTest extends TestCase
 
     public function test_cruise_search_lists_matches(): void
     {
-        $this->get('/landingcruise?type=sea&country=90&city=945')
+        $this->get('/landingcruise?type=sea&city=945')
             ->assertOk()
             ->assertSee('Найдено')
             ->assertSee('Ярославль — Санкт-Петербург')
-            ->assertSee('Круизы из Китая');
+            ->assertSee('Морские круизы');
     }
 
     public function test_cruise_search_filters_by_selected_ships(): void
     {
-        $this->get('/landingcruise?type=sea&country=90&ship[]=42')
+        $this->get('/landingcruise?type=sea&ship[]=42')
             ->assertOk()
             ->assertSee('Найдено')
             ->assertSee('Мстислав Ростропович');

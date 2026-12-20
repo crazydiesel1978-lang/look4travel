@@ -23,7 +23,7 @@ class HomePageTest extends TestCase
             'services.infoflot.key' => 'test-key',
             'services.infoflot.url' => 'https://restapi.infoflot.com',
         ]);
-        Cache::forget('infoflot.home.nearest.v3');
+        Cache::forget('infoflot.home.nearest.v4');
         Http::fake([
             'https://restapi.infoflot.com/*' => Http::response(['data' => []], 200),
         ]);
@@ -99,7 +99,7 @@ class HomePageTest extends TestCase
         $response->assertSee('look4travel-cookie-consent', false);
     }
 
-    public function test_home_shows_nearest_china_nile_and_turkey_cruises(): void
+    public function test_home_shows_nearest_sea_and_river_cruises(): void
     {
         $card = [
             'id' => 101,
@@ -123,37 +123,37 @@ class HomePageTest extends TestCase
             'photo' => 'https://example.com/china-cruise.jpg',
             'type' => 'Море',
         ];
-        $nile = ['id' => 202, 'title' => 'Луксор и Асуан', 'routeTitle' => 'Луксор — Асуан', 'ship' => 'Nile Legend'] + $card;
-        $nile['route'] = 'Луксор – Асуан';
-        $nile['price'] = 112000;
-        $nile['photo'] = 'https://example.com/nile-cruise.jpg';
-        $nile['type'] = 'Река';
-        $turkey = ['id' => 303, 'title' => 'Стамбул и Кушадасы', 'routeTitle' => 'Стамбул — Кушадасы', 'ship' => 'Costa Venezia'] + $card;
-        $turkey['route'] = 'Стамбул – Кушадасы';
-        $turkey['price'] = 76000;
-        $turkey['photo'] = 'https://example.com/turkey-cruise.jpg';
-        $turkey['type'] = 'Море';
+        $riverRu = ['id' => 202, 'title' => 'Москва и Углич', 'routeTitle' => 'Москва — Углич', 'ship' => 'Мстислав Ростропович'] + $card;
+        $riverRu['route'] = 'Москва – Углич';
+        $riverRu['price'] = 112000;
+        $riverRu['photo'] = 'https://example.com/river-ru-cruise.jpg';
+        $riverRu['type'] = 'Река';
+        $riverWorld = ['id' => 303, 'title' => 'Луксор и Асуан', 'routeTitle' => 'Луксор — Асуан', 'ship' => 'Nile Legend'] + $card;
+        $riverWorld['route'] = 'Луксор – Асуан';
+        $riverWorld['price'] = 76000;
+        $riverWorld['photo'] = 'https://example.com/river-world-cruise.jpg';
+        $riverWorld['type'] = 'Река';
 
-        $this->mock(\App\Services\Infoflot\CruiseCatalog::class, function ($mock) use ($card, $nile, $turkey) {
+        $this->mock(\App\Services\Infoflot\CruiseCatalog::class, function ($mock) use ($card, $riverRu, $riverWorld) {
             $mock->shouldReceive('homeNearest')->once()->andReturn([
-                'china' => [$card, $card, $card, $card],
-                'nile' => [$nile, $nile, $nile, $nile],
-                'turkey' => [$turkey, $turkey, $turkey, $turkey],
+                'sea' => [$card, $card, $card, $card],
+                'riverRu' => [$riverRu, $riverRu, $riverRu, $riverRu],
+                'riverWorld' => [$riverWorld, $riverWorld, $riverWorld, $riverWorld],
             ]);
         });
 
         $this->get('/')
             ->assertOk()
             ->assertSee('Ближайшие')
-            ->assertSee('Из Китая')
-            ->assertSee('По Нилу')
-            ->assertSee('Из Турции')
+            ->assertSee('Морские круизы')
+            ->assertSee('Речные по России')
+            ->assertSee('Речные по миру')
             ->assertSee('Шанхай — о. Чеджу')
+            ->assertSee('Москва — Углич')
             ->assertSee('Луксор — Асуан')
-            ->assertSee('Стамбул — Кушадасы')
             ->assertSee('MSC Bellissima')
+            ->assertSee('Мстислав Ростропович')
             ->assertSee('Nile Legend')
-            ->assertSee('Costa Venezia')
             ->assertSee('Ближайшие', false)
             ->assertSee('события', false)
             ->assertSee('Все концерты и шоу')

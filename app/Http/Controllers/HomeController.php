@@ -39,9 +39,9 @@ class HomeController extends Controller
                     ->get(),
                 TourListSorter::PRICE_ASC,
             ),
-            'chinaCruises' => $nearestCruises['china'] ?? [],
-            'nileCruises' => $nearestCruises['nile'] ?? [],
-            'turkeyCruises' => $nearestCruises['turkey'] ?? [],
+            'seaCruises' => $nearestCruises['sea'] ?? [],
+            'riverRuCruises' => $nearestCruises['riverRu'] ?? [],
+            'riverWorldCruises' => $nearestCruises['riverWorld'] ?? [],
             'nearestConcerts' => ConcertCatalog::nearest(4),
             'blogPosts' => BlogPost::query()
                 ->published()

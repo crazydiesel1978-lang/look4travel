@@ -7,13 +7,24 @@ use Illuminate\Support\Str;
 
 class CruiseCatalog
 {
+    public const HOME_CACHE_KEY = 'infoflot.home.nearest.v4';
+
+    public const PAGE_CACHE_PREFIX = 'infoflot.page.v11.';
+
+    public const BUTTONS_CACHE_KEY = 'infoflot.buttons.v3';
+
     /**
-     * @var list<array{title: string, link: array<string, int|string>, query: array<string, int|string>}>
+     * @var list<string>
+     */
+    public const HOME_BUCKETS = ['sea', 'riverRu', 'riverWorld'];
+
+    /**
+     * @var list<array{title: string, bucket: string, link: array<string, int|string>, query: array<string, int|string>}>
      */
     public const BUTTONS = [
-        ['title' => 'Круизы из Китая', 'link' => ['type' => 'sea', 'country' => 90], 'query' => ['type' => 'sea', 'startCountry' => 90]],
-        ['title' => 'Круизы по Нилу', 'link' => ['type' => 'river', 'river' => 96], 'query' => ['type' => 'river', 'rivers' => 96]],
-        ['title' => 'Круизы из Турции', 'link' => ['type' => 'sea', 'country' => 190], 'query' => ['type' => 'sea', 'startCountry' => 190]],
+        ['title' => 'Морские круизы', 'bucket' => 'sea', 'link' => ['type' => 'sea'], 'query' => ['type' => 'sea']],
+        ['title' => 'Речные по России', 'bucket' => 'riverRu', 'link' => ['type' => 'river'], 'query' => ['type' => 'riverAsOnMainSite']],
+        ['title' => 'Речные по миру', 'bucket' => 'riverWorld', 'link' => ['type' => 'riverForeign'], 'query' => ['type' => 'riverForeignAsOnMainSite']],
     ];
 
     private bool $forceRefresh = false;
@@ -38,7 +49,7 @@ class CruiseCatalog
         $this->forceRefresh = true;
         $this->shipsCatalog = null;
 
-        $home = ['china' => [], 'nile' => [], 'turkey' => []];
+        $home = ['sea' => [], 'riverRu' => [], 'riverWorld' => []];
         $page = ['collections' => [], 'banners' => [], 'buttons' => []];
         $ships = 0;
         $cruiseIds = [];
@@ -70,7 +81,7 @@ class CruiseCatalog
         }
 
         return [
-            'home' => ($home['china'] ?? []) !== [] && ($home['nile'] ?? []) !== [] && ($home['turkey'] ?? []) !== [],
+            'home' => ($home['sea'] ?? []) !== [] && ($home['riverRu'] ?? []) !== [] && ($home['riverWorld'] ?? []) !== [],
             'page' => ($page['collections'] ?? []) !== [] || ($page['banners'] ?? []) !== [],
             'buttons' => count($page['buttons'] ?? []),
             'ships' => $ships,
@@ -105,7 +116,7 @@ class CruiseCatalog
             return $this->normalizeCruiseIds($cached);
         }
 
-        $home = $this->store->get('infoflot.home.nearest.v3');
+        $home = $this->store->get(self::HOME_CACHE_KEY);
         $page = $this->store->get($this->cacheKey([]));
         $ids = $this->collectSitemapCruiseIds(
             is_array($home) ? $home : [],
@@ -128,7 +139,7 @@ class CruiseCatalog
     {
         $raw = [];
 
-        foreach (['china', 'nile', 'turkey'] as $bucket) {
+        foreach (self::HOME_BUCKETS as $bucket) {
             foreach ($home[$bucket] ?? [] as $card) {
                 if (is_array($card)) {
                     $raw[] = $card['id'] ?? null;
@@ -177,16 +188,16 @@ class CruiseCatalog
     }
 
     /**
-     * @return array{china: list<array<string, mixed>>, nile: list<array<string, mixed>>, turkey: list<array<string, mixed>>}
+     * @return array{sea: list<array<string, mixed>>, riverRu: list<array<string, mixed>>, riverWorld: list<array<string, mixed>>}
      */
     public function homeNearest(): array
     {
-        $empty = ['china' => [], 'nile' => [], 'turkey' => []];
-        $cached = $this->store->get('infoflot.home.nearest.v3');
+        $empty = ['sea' => [], 'riverRu' => [], 'riverWorld' => []];
+        $cached = $this->store->get(self::HOME_CACHE_KEY);
         $cachedOk = is_array($cached)
-            && ($cached['china'] ?? []) !== []
-            && ($cached['nile'] ?? []) !== []
-            && ($cached['turkey'] ?? []) !== [];
+            && ($cached['sea'] ?? []) !== []
+            && ($cached['riverRu'] ?? []) !== []
+            && ($cached['riverWorld'] ?? []) !== [];
 
         if (! $this->forceRefresh && $cachedOk) {
             return $cached;
@@ -198,29 +209,98 @@ class CruiseCatalog
                 : $empty;
         }
 
+        $queries = [
+            'sea' => ['limit' => 12, 'sort' => 'date', 'type' => 'sea'],
+            'riverRu' => ['limit' => 12, 'sort' => 'date', 'type' => 'riverAsOnMainSite'],
+            'riverWorld' => ['limit' => 12, 'sort' => 'date', 'type' => 'riverForeignAsOnMainSite'],
+        ];
+
         try {
             $payload = $this->client->pool([
-                'china' => ['path' => '/cruises', 'query' => ['limit' => 12, 'sort' => 'date', 'type' => 'sea', 'startCountry' => 90]],
-                'nile' => ['path' => '/cruises', 'query' => ['limit' => 12, 'sort' => 'date', 'rivers' => 96]],
-                'turkey' => ['path' => '/cruises', 'query' => ['limit' => 12, 'sort' => 'date', 'type' => 'sea', 'startCountry' => 190]],
+                'sea' => ['path' => '/cruises', 'query' => $queries['sea']],
+                'riverRu' => ['path' => '/cruises', 'query' => $queries['riverRu']],
+                'riverWorld' => ['path' => '/cruises', 'query' => $queries['riverWorld']],
             ]);
         } catch (InfoflotException) {
             return $cachedOk ? $cached : $empty;
         }
 
         $page = [
-            'china' => $this->nearestCards($payload['china'] ?? null, 4, 'china'),
-            'nile' => $this->nearestCards($payload['nile'] ?? null, 4, 'nile'),
-            'turkey' => $this->nearestCards($payload['turkey'] ?? null, 4, 'turkey'),
+            'sea' => $this->nearestCards($this->cruiseList($payload['sea'] ?? null, $queries['sea']), 4, 'sea'),
+            'riverRu' => $this->nearestCards($this->cruiseList($payload['riverRu'] ?? null, $queries['riverRu']), 4, 'riverRu'),
+            'riverWorld' => $this->nearestCards($this->cruiseList($payload['riverWorld'] ?? null, $queries['riverWorld']), 4, 'riverWorld'),
         ];
 
-        if ($page['china'] !== [] && $page['nile'] !== [] && $page['turkey'] !== []) {
-            $this->store->put('infoflot.home.nearest.v3', $page, $this->ttl('home'));
+        if ($page['sea'] !== [] && $page['riverRu'] !== [] && $page['riverWorld'] !== []) {
+            $this->store->put(self::HOME_CACHE_KEY, $page, $this->ttl('home'));
 
             return $page;
         }
 
         return $cachedOk ? $cached : ($page ?? $empty);
+    }
+
+    /**
+     * Infoflot иногда отвечает 500 на отдельные морские выдачи.
+     * Если общий запрос не удался, собираем страницу по одному круизу и пропускаем битые записи.
+     *
+     * @param  array<string, mixed>|null  $payload
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>|null
+     */
+    private function cruiseList(?array $payload, array $query): ?array
+    {
+        if (is_array($payload)) {
+            return $payload;
+        }
+
+        $limit = max(1, (int) ($query['limit'] ?? 12));
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $items = [];
+        $total = null;
+        $cursor = (($page - 1) * $limit) + 1;
+        $scanned = 0;
+        $maxScan = $limit + 8;
+
+        while (count($items) < $limit && $scanned < $maxScan) {
+            $scanned++;
+            try {
+                $chunk = $this->client->get('/cruises', array_merge($query, [
+                    'limit' => 1,
+                    'page' => $cursor,
+                ]));
+            } catch (InfoflotException) {
+                $cursor++;
+
+                continue;
+            }
+
+            $total = (int) ($chunk['pagination']['records']['total'] ?? $total ?? 0);
+            $row = $chunk['data'][0] ?? null;
+            if (! is_array($row)) {
+                break;
+            }
+
+            $items[] = $row;
+            $cursor++;
+            if ($total > 0 && $cursor > $total) {
+                break;
+            }
+        }
+
+        if ($items === []) {
+            return null;
+        }
+
+        $records = $total ?? count($items);
+
+        return [
+            'data' => $items,
+            'pagination' => [
+                'records' => ['total' => $records],
+                'pages' => ['total' => max(1, (int) ceil($records / $limit))],
+            ],
+        ];
     }
 
     /**
@@ -392,6 +472,11 @@ class CruiseCatalog
         }
 
         $payload = $this->client->pool($calls);
+        foreach ($calls as $name => $call) {
+            if (($call['path'] ?? '') === '/cruises') {
+                $payload[$name] = $this->cruiseList($payload[$name] ?? null, $call['query'] ?? []);
+            }
+        }
         $catalogLoaded = false;
         if (! $searching) {
             foreach (self::BUTTONS as $index => $button) {
@@ -981,7 +1066,7 @@ class CruiseCatalog
             'limit' => 12,
             'page' => $filters['page'] ?? null,
             'sort' => 'date',
-            'type' => $filters['type'] ?? null,
+            'type' => $this->infoflotType($filters),
             'startCity' => $filters['city'] ?? null,
             'startCountry' => $filters['country'] ?? null,
             'operator' => $filters['operator'] ?? null,
@@ -1003,7 +1088,7 @@ class CruiseCatalog
      */
     private function cacheKey(array $filters): string
     {
-        return 'infoflot.page.v10.'.md5(json_encode($filters) ?: '');
+        return self::PAGE_CACHE_PREFIX.md5(json_encode($filters) ?: '');
     }
 
     /**
@@ -1020,23 +1105,22 @@ class CruiseCatalog
         $country = (string) ($filters['country'] ?? '');
         $river = (string) ($filters['river'] ?? '');
         $type = (string) ($filters['type'] ?? '');
+        $allowed = ['sea', 'seaAsOnMainSite', 'river', 'riverAsOnMainSite', 'riverForeign', 'riverForeignAsOnMainSite'];
 
-        if ($type !== '' && ! in_array($type, ['sea', 'river'], true)) {
+        if ($type !== '' && ! in_array($type, $allowed, true)) {
             return false;
         }
 
-        $chinaOrTurkey = in_array($country, ['90', '190'], true);
-        $nile = $river === '96';
+        if ($type === '' && $country === '' && $river === '') {
+            return array_diff_key($filters, array_flip(['page'])) !== [];
+        }
 
-        if ($chinaOrTurkey === $nile) {
+        $sea = in_array($type, ['sea', 'seaAsOnMainSite'], true) || ($type === '' && $country !== '');
+        if ($sea && $river !== '') {
             return false;
         }
 
-        if ($chinaOrTurkey && $type === 'river') {
-            return false;
-        }
-
-        if ($nile && $type === 'sea') {
+        if ($country !== '' && ! $sea && $type !== '') {
             return false;
         }
 
@@ -1078,8 +1162,8 @@ class CruiseCatalog
      */
     private function citiesFromCards(array $cards, array $filters): array
     {
-        $country = (string) ($filters['country'] ?? '');
-        $river = (string) ($filters['river'] ?? '');
+        $hasTab = ($filters['type'] ?? '') !== '' || ($filters['river'] ?? '') !== '' || ($filters['country'] ?? '') !== '';
+        $tab = $hasTab ? $this->showcaseTab($filters) : '';
         $cities = [];
 
         foreach ($cards as $card) {
@@ -1089,13 +1173,7 @@ class CruiseCatalog
                 continue;
             }
             $direction = (string) ($card['direction'] ?? '');
-            if ($country === '90' && $direction !== '' && $direction !== 'china') {
-                continue;
-            }
-            if ($country === '190' && $direction !== '' && $direction !== 'turkey') {
-                continue;
-            }
-            if ($river === '96' && $direction !== '' && $direction !== 'nile') {
+            if ($tab !== '' && $direction !== '' && $direction !== $tab) {
                 continue;
             }
             $cities[$id] = ['id' => $id, 'name' => $name];
@@ -1228,7 +1306,7 @@ class CruiseCatalog
      */
     private function buttons(): array
     {
-        $cached = $this->store->get('infoflot.buttons.v2');
+        $cached = $this->store->get(self::BUTTONS_CACHE_KEY);
         $cachedOk = is_array($cached) && count($cached) === count(self::BUTTONS);
 
         if (! $this->forceRefresh && $cachedOk) {
@@ -1266,15 +1344,17 @@ class CruiseCatalog
 
         $buttons = [];
         foreach (self::BUTTONS as $index => $button) {
+            $query = ['limit' => 1, 'sort' => 'date'] + $button['query'];
+            $chunk = $this->cruiseList($payload['b'.$index] ?? null, $query);
             $buttons[] = [
                 'title' => $button['title'],
                 'link' => $button['link'],
-                'count' => (int) ($payload['b'.$index]['pagination']['records']['total'] ?? 0),
+                'count' => (int) ($chunk['pagination']['records']['total'] ?? 0),
             ];
         }
 
         if (collect($buttons)->contains(fn (array $button): bool => $button['count'] > 0)) {
-            $this->store->put('infoflot.buttons.v2', $buttons, $this->ttl('buttons'));
+            $this->store->put(self::BUTTONS_CACHE_KEY, $buttons, $this->ttl('buttons'));
 
             return $buttons;
         }
@@ -1590,17 +1670,57 @@ class CruiseCatalog
      */
     private function shipsTab(array $filters): string
     {
-        $type = (string) ($filters['type'] ?? '');
+        return match ($this->showcaseTab($filters)) {
+            'riverWorld' => 'river-world',
+            'riverRu' => 'river-ru',
+            default => 'sea',
+        };
+    }
 
-        if ($type === 'riverForeignAsOnMainSite' || ($type === 'river' && (string) ($filters['river'] ?? '') === '96')) {
-            return 'river-world';
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function showcaseTab(array $filters): string
+    {
+        $type = (string) ($filters['type'] ?? '');
+        $river = (string) ($filters['river'] ?? '');
+
+        if (in_array($type, ['riverForeign', 'riverForeignAsOnMainSite'], true) || $river === '96') {
+            return 'riverWorld';
         }
 
         if (in_array($type, ['river', 'riverAsOnMainSite'], true)) {
-            return 'river-ru';
+            return 'riverRu';
         }
 
         return 'sea';
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function infoflotType(array $filters): ?string
+    {
+        $type = (string) ($filters['type'] ?? '');
+        $river = (string) ($filters['river'] ?? '');
+
+        if ($type === '' && $river === '' && empty($filters['country'])) {
+            return 'sea';
+        }
+
+        if (in_array($type, ['sea', 'seaAsOnMainSite'], true) || ($type === '' && ! empty($filters['country']))) {
+            return 'sea';
+        }
+
+        if (in_array($type, ['riverForeign', 'riverForeignAsOnMainSite'], true) || $river === '96') {
+            return $river === '96' && $type === 'river' ? 'river' : 'riverForeignAsOnMainSite';
+        }
+
+        if (in_array($type, ['river', 'riverAsOnMainSite'], true) || $river !== '') {
+            return 'riverAsOnMainSite';
+        }
+
+        return $type !== '' ? $type : 'sea';
     }
 
     /**
@@ -1830,11 +1950,7 @@ class CruiseCatalog
     {
         $collections = [];
         foreach (self::BUTTONS as $index => $button) {
-            $direction = match (true) {
-                (int) ($button['query']['startCountry'] ?? 0) === 90 => 'china',
-                (int) ($button['query']['startCountry'] ?? 0) === 190 => 'turkey',
-                default => 'nile',
-            };
+            $direction = (string) ($button['bucket'] ?? 'sea');
             $items = $this->nearestCards($payload['c'.$index] ?? null, 4, $direction);
             $collections[] = [
                 'title' => $button['title'],

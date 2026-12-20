@@ -42,8 +42,8 @@ class InfoflotSnapshot
         }
 
         $now = now();
-        $home = $this->store->get('infoflot.home.nearest.v3');
-        $page = $this->store->get('infoflot.page.v10.'.md5(json_encode([]) ?: ''));
+        $home = $this->store->get(CruiseCatalog::HOME_CACHE_KEY);
+        $page = $this->store->get(CruiseCatalog::PAGE_CACHE_PREFIX.md5(json_encode([]) ?: ''));
         $promos = $this->store->get('infoflot.promos.v1');
         $ships = $this->store->get('infoflot.ships.raw.v1');
         $ids = $this->store->get('infoflot.sitemap.cruise_ids.v1');
@@ -55,7 +55,7 @@ class InfoflotSnapshot
             DB::table('infoflot_promos')->delete();
 
             $cards = [];
-            foreach (['china', 'nile', 'turkey'] as $bucket) {
+            foreach (CruiseCatalog::HOME_BUCKETS as $bucket) {
                 foreach ((is_array($home) ? ($home[$bucket] ?? []) : []) as $card) {
                     if (is_array($card) && isset($card['id'])) {
                         $cards[(int) $card['id']] = $card;

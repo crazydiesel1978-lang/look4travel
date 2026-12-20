@@ -129,7 +129,7 @@
         'heading' => 'Популярные <span>туры</span>',
     ])
 
-    @if ($chinaCruises !== [] || $nileCruises !== [] || ($turkeyCruises ?? []) !== [])
+    @if (($seaCruises ?? []) !== [] || ($riverRuCruises ?? []) !== [] || ($riverWorldCruises ?? []) !== [])
         <section class="popular home-cruises">
             <div class="wrap">
                 <div class="section-head">
@@ -137,42 +137,42 @@
                     @include('partials.currency-switch')
                 </div>
 
-                @if ($chinaCruises !== [])
+                @if (($seaCruises ?? []) !== [])
                     <div class="home-cruises-block">
                         <div class="home-cruises-head">
-                            <h3>Из Китая</h3>
-                            <a href="{{ route('cruises.index', ['type' => 'sea', 'country' => 90]) }}">Все круизы</a>
+                            <h3>Морские круизы</h3>
+                            <a href="{{ route('cruises.index', ['type' => 'sea']) }}">Все круизы</a>
                         </div>
                         <div class="cruise-list is-four">
-                            @foreach ($chinaCruises as $cruise)
+                            @foreach ($seaCruises as $cruise)
                                 @include('cruises.card', ['cruise' => $cruise])
                             @endforeach
                         </div>
                     </div>
                 @endif
 
-                @if ($nileCruises !== [])
+                @if (($riverRuCruises ?? []) !== [])
                     <div class="home-cruises-block">
                         <div class="home-cruises-head">
-                            <h3>По Нилу</h3>
-                            <a href="{{ route('cruises.index', ['type' => 'river', 'river' => 96]) }}">Все круизы</a>
+                            <h3>Речные по России</h3>
+                            <a href="{{ route('cruises.index', ['type' => 'river']) }}">Все круизы</a>
                         </div>
                         <div class="cruise-list is-four">
-                            @foreach ($nileCruises as $cruise)
+                            @foreach ($riverRuCruises as $cruise)
                                 @include('cruises.card', ['cruise' => $cruise])
                             @endforeach
                         </div>
                     </div>
                 @endif
 
-                @if (($turkeyCruises ?? []) !== [])
+                @if (($riverWorldCruises ?? []) !== [])
                     <div class="home-cruises-block">
                         <div class="home-cruises-head">
-                            <h3>Из Турции</h3>
-                            <a href="{{ route('cruises.index', ['type' => 'sea', 'country' => 190]) }}">Все круизы</a>
+                            <h3>Речные по миру</h3>
+                            <a href="{{ route('cruises.index', ['type' => 'riverForeign']) }}">Все круизы</a>
                         </div>
                         <div class="cruise-list is-four">
-                            @foreach ($turkeyCruises as $cruise)
+                            @foreach ($riverWorldCruises as $cruise)
                                 @include('cruises.card', ['cruise' => $cruise])
                             @endforeach
                         </div>

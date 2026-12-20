@@ -34,13 +34,13 @@ class InfoflotStore
 
     public function hasShowcase(): bool
     {
-        $home = $this->get('infoflot.home.nearest.v3');
-        $page = $this->get('infoflot.page.v10.'.md5(json_encode([]) ?: ''));
+        $home = $this->get(CruiseCatalog::HOME_CACHE_KEY);
+        $page = $this->get(CruiseCatalog::PAGE_CACHE_PREFIX.md5(json_encode([]) ?: ''));
 
         $homeOk = is_array($home)
-            && ($home['china'] ?? []) !== []
-            && ($home['nile'] ?? []) !== []
-            && ($home['turkey'] ?? []) !== [];
+            && ($home['sea'] ?? []) !== []
+            && ($home['riverRu'] ?? []) !== []
+            && ($home['riverWorld'] ?? []) !== [];
         $pageOk = is_array($page)
             && ((($page['collections'] ?? []) !== []) || (($page['banners'] ?? []) !== []));
 

@@ -2,10 +2,12 @@
     $filters = $filters ?? [];
     $cities = $cities ?? [];
     $ships = $ships ?? [];
+    $type = (string) ($filters['type'] ?? '');
     $tab = match (true) {
-        (string) ($filters['country'] ?? '') === '190' => 'turkey',
-        (string) ($filters['river'] ?? '') === '96' => 'nile',
-        default => 'china',
+        in_array($type, ['riverForeign', 'riverForeignAsOnMainSite'], true) => 'river-world',
+        (string) ($filters['river'] ?? '') === '96' => 'river-world',
+        in_array($type, ['river', 'riverAsOnMainSite'], true) => 'river-ru',
+        default => 'sea',
     };
 
     $destination = '';
@@ -51,11 +53,7 @@
         $cursor = $cursor->copy()->addMonth();
     }
 
-    $destinations = match ($tab) {
-        'nile' => ['' => 'Нил'],
-        'turkey' => ['' => 'Турция'],
-        default => ['' => 'Китай'],
-    };
+    $destinations = ['' => 'Любое'];
 
     $durations = [
         '' => 'Любая',
@@ -78,29 +76,35 @@
     $monthOptions = ['' => 'Любой месяц'] + $months;
 
     $quick = [
-        ['label' => 'Китай', 'query' => ['type' => 'sea', 'country' => 90]],
-        ['label' => 'Нил', 'query' => ['type' => 'river', 'river' => 96]],
-        ['label' => 'Турция', 'query' => ['type' => 'sea', 'country' => 190]],
+        ['label' => 'Морские круизы', 'query' => ['type' => 'sea']],
+        ['label' => 'Речные по России', 'query' => ['type' => 'river']],
+        ['label' => 'Речные по миру', 'query' => ['type' => 'riverForeign']],
     ];
 @endphp
 
 <div class="search-card cruise-search">
     <nav class="cruise-tabs" aria-label="Тип круиза">
-        <a href="{{ route('cruises.index', ['type' => 'sea', 'country' => 90]) }}" @class(['is-active' => $tab === 'china'])>Китай</a>
-        <a href="{{ route('cruises.index', ['type' => 'river', 'river' => 96]) }}" @class(['is-active' => $tab === 'nile'])>Нил</a>
-        <a href="{{ route('cruises.index', ['type' => 'sea', 'country' => 190]) }}" @class(['is-active' => $tab === 'turkey'])>Турция</a>
+        <a href="{{ route('cruises.index', ['type' => 'sea']) }}" @class(['is-active' => $tab === 'sea'])>Морские круизы</a>
+        <a href="{{ route('cruises.index', ['type' => 'river']) }}" @class(['is-active' => $tab === 'river-ru'])>Речные по России</a>
+        <a href="{{ route('cruises.index', ['type' => 'riverForeign']) }}" @class(['is-active' => $tab === 'river-world'])>Речные по миру</a>
     </nav>
 
     <form class="cruise-search-form" method="get" action="{{ route('cruises.index') }}">
-        @if ($tab === 'nile')
+        @if ($tab === 'river-world')
+            <input type="hidden" name="type" value="riverForeign">
+            @if (! empty($filters['river']))
+                <input type="hidden" name="river" value="{{ $filters['river'] }}">
+            @endif
+        @elseif ($tab === 'river-ru')
             <input type="hidden" name="type" value="river">
-            <input type="hidden" name="river" value="96">
-        @elseif ($tab === 'turkey')
-            <input type="hidden" name="type" value="sea">
-            <input type="hidden" name="country" value="190">
+            @if (! empty($filters['river']))
+                <input type="hidden" name="river" value="{{ $filters['river'] }}">
+            @endif
         @else
             <input type="hidden" name="type" value="sea">
-            <input type="hidden" name="country" value="90">
+            @if (! empty($filters['country']))
+                <input type="hidden" name="country" value="{{ $filters['country'] }}">
+            @endif
         @endif
 
         <div class="cruise-fields">
