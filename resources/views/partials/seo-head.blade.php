@@ -82,7 +82,7 @@
     }
 @endphp
 <link rel="describedby" type="text/plain" title="llms.txt" href="{{ \App\Support\Seo::absolute($llmsHref) }}">
-<meta name="robots" content="@yield('robots', 'index,follow,max-image-preview:large')">
+<meta name="robots" content="{{ \App\Support\Seo::robotsMeta(trim($__env->yieldContent('robots'))) }}">
 @if ($googleVerification !== '')
     <meta name="google-site-verification" content="{{ $googleVerification }}">
 @endif

@@ -113,9 +113,10 @@ class SeoPackageTest extends TestCase
 
     public function test_robots_txt_points_to_sitemap_and_blocks_admin(): void
     {
-        $this->get('/robots.txt')
+        $this->get('http://look4travel.ru/robots.txt')
             ->assertOk()
             ->assertSee('User-agent: *', false)
+            ->assertSee('Allow: /', false)
             ->assertSee('Disallow: /admin', false)
             ->assertSee('Disallow: /cabinet', false)
             ->assertSee('Crawl-delay: 2', false)
@@ -123,6 +124,22 @@ class SeoPackageTest extends TestCase
             ->assertSee("User-agent: Amazonbot\nDisallow: /", false)
             ->assertSee('Sitemap: '.Seo::canonical('/sitemap.xml'), false)
             ->assertSee('LLMs: '.Seo::canonical('/llms.txt'), false);
+    }
+
+    public function test_dev_host_is_closed_from_indexing(): void
+    {
+        $this->get('https://dev.look4travel.ru/robots.txt')
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertSee("User-agent: *\nDisallow: /", false)
+            ->assertDontSee('Allow: /', false)
+            ->assertDontSee('Sitemap:', false);
+
+        $this->get('https://dev.look4travel.ru/')
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertSee('name="robots" content="noindex,nofollow,noarchive"', false)
+            ->assertDontSee('name="robots" content="index,follow', false);
     }
 
     public function test_llms_txt_covers_blog_and_china(): void
@@ -176,6 +193,7 @@ class SeoPackageTest extends TestCase
             ->assertSee('# Полезные ссылки', false)
             ->assertSee(Seo::canonical('/poleznye-ssylki'), false)
             ->assertSee(Seo::canonical('/poleznye-ssylki/pamyatka'), false)
+            ->assertSee(Seo::canonical('/poleznye-ssylki/proverka-pasporta'), false)
             ->assertSee(Seo::canonical('/poleznye-ssylki/kitaj'), false)
             ->assertSee(Seo::canonical('/poleznye-ssylki/vietnam'), false)
             ->assertSee(Seo::canonical('/poleznye-ssylki/thailand'), false)
@@ -200,7 +218,7 @@ class SeoPackageTest extends TestCase
 
     public function test_cabinet_page_is_not_indexable(): void
     {
-        $this->get('/cabinet')
+        $this->get('http://look4travel.ru/cabinet')
             ->assertOk()
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet, noimageindex')
             ->assertSee('name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"', false);

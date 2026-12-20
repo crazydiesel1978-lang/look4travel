@@ -9414,6 +9414,22 @@ body.is-cruise-loading { overflow: hidden; }
     background: var(--entry-accent);
 }
 
+.entry-card-cta {
+    margin: 14px 0 0;
+}
+
+.entry-card-cta a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--entry-accent);
+    color: #fff;
+    font-weight: 800;
+    text-decoration: none;
+}
+
 .entry-links,
 .entry-more {
     margin-top: 34px;
@@ -9542,7 +9558,7 @@ body.is-cruise-loading { overflow: hidden; }
 
 /* —— Памятка туриста —— */
 .links-services-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 @media (max-width: 980px) {
@@ -9912,6 +9928,16 @@ body.is-cruise-loading { overflow: hidden; }
     color: #526274;
     font-size: 13px;
     line-height: 1.4;
+}
+
+.memo-risk-link {
+    margin-top: 10px;
+}
+
+.memo-risk-link a {
+    color: #16324a;
+    font-weight: 800;
+    text-decoration: none;
 }
 
 .memo-timing-grid {
@@ -10714,4 +10740,267 @@ body.is-cruise-loading { overflow: hidden; }
     height: 22px;
     border-radius: 50%;
     object-fit: cover;
+}
+
+/* —— Проверка срока паспорта —— */
+.passport-check {
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 10% 10%, rgba(11, 110, 79, .1), transparent 32%),
+        linear-gradient(180deg, #f3f7fb 0%, #fff 36%, #fff 100%);
+}
+
+.passport-hero {
+    position: relative;
+    min-height: clamp(260px, 38vw, 380px);
+    display: grid;
+    align-items: end;
+    color: #fff;
+}
+
+.passport-hero-photo,
+.passport-hero-shade {
+    position: absolute;
+    inset: 0;
+}
+
+.passport-hero-photo {
+    background:
+        linear-gradient(120deg, color-mix(in srgb, var(--passport-accent) 38%, transparent), transparent 55%),
+        var(--passport-hero-image) center / cover no-repeat;
+}
+
+.passport-hero-shade {
+    background: linear-gradient(180deg, rgba(12, 24, 36, .18) 0%, rgba(12, 24, 36, .78) 82%);
+}
+
+.passport-hero-inner {
+    position: relative;
+    z-index: 1;
+    padding: 44px 0 32px;
+}
+
+.passport-hero .eyebrow,
+.passport-hero .eyebrow a {
+    color: rgba(255, 255, 255, .86);
+}
+
+.passport-hero h1 {
+    margin: 8px 0 0;
+    max-width: 16ch;
+    font-size: clamp(32px, 5vw, 54px);
+    letter-spacing: -0.04em;
+    line-height: 1.04;
+}
+
+.passport-hero h1 span {
+    color: color-mix(in srgb, var(--passport-accent) 45%, #fff);
+}
+
+.passport-hero-lead {
+    margin: 14px 0 0;
+    max-width: 40rem;
+    font-size: 17px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, .9);
+}
+
+.passport-panel,
+.passport-copy,
+.passport-faq,
+.passport-countries {
+    margin-top: 22px;
+}
+
+.passport-countries {
+    padding-bottom: 36px;
+}
+
+.passport-form,
+.passport-result,
+.passport-copy-card {
+    padding: 22px 20px;
+    border-radius: 20px;
+    border: 1px solid #e7eef4;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(22, 50, 74, .05);
+}
+
+.passport-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.passport-field {
+    display: grid;
+    gap: 6px;
+}
+
+.passport-field span {
+    font-size: 13px;
+    font-weight: 800;
+    color: #16324a;
+}
+
+.passport-field em {
+    font-style: normal;
+    color: #6a7c8d;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.passport-field input,
+.passport-field select {
+    min-height: 46px;
+    padding: 0 12px;
+    border: 1px solid #d5e1ea;
+    border-radius: 12px;
+    font: inherit;
+    color: #16324a;
+    background: #f8fbfd;
+}
+
+.passport-form-actions,
+.passport-result-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.passport-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--orange);
+    color: #fff;
+    font: inherit;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.passport-btn.is-ghost {
+    border: 1px solid #d5e1ea;
+    background: #fff;
+    color: #16324a;
+}
+
+.passport-errors {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #fff1f1;
+    color: #9b2c2c;
+}
+
+.passport-errors p {
+    margin: 0;
+}
+
+.passport-errors p + p {
+    margin-top: 6px;
+}
+
+.passport-result {
+    margin-top: 16px;
+}
+
+.passport-result.is-ok {
+    border-color: #b7e0c8;
+    background: linear-gradient(160deg, #f3fbf6, #fff 48%);
+}
+
+.passport-result.is-warn {
+    border-color: #f0dfc4;
+    background: linear-gradient(160deg, #fff8ef, #fff 48%);
+}
+
+.passport-result.is-fail {
+    border-color: #f0c7c7;
+    background: linear-gradient(160deg, #fff5f5, #fff 48%);
+}
+
+.passport-result h2,
+.passport-copy-card h2 {
+    margin: 6px 0 10px;
+    color: #16324a;
+    font-size: clamp(24px, 3vw, 32px);
+    letter-spacing: -0.03em;
+}
+
+.passport-result-summary,
+.passport-copy-card p,
+.passport-airline-note,
+.passport-disclaimer,
+.passport-reviewed {
+    color: #314556;
+    line-height: 1.55;
+}
+
+.passport-result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.passport-result-grid div {
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .8);
+    border: 1px solid #e7eef4;
+}
+
+.passport-result-grid span,
+.passport-result-grid em {
+    display: block;
+    color: #6a7c8d;
+    font-size: 12px;
+    font-style: normal;
+}
+
+.passport-result-grid strong {
+    display: block;
+    margin: 4px 0;
+    color: #16324a;
+    font-size: 20px;
+    letter-spacing: -0.03em;
+}
+
+.passport-result-points {
+    margin: 14px 0 0;
+    padding-left: 18px;
+    color: #314556;
+}
+
+.passport-countries-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 16px;
+}
+
+.passport-countries-grid a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid #d5e1ea;
+    color: #16324a;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+@media (max-width: 980px) {
+    .passport-form-grid,
+    .passport-result-grid {
+        grid-template-columns: 1fr;
+    }
 }

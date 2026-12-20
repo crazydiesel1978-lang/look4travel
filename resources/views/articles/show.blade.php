@@ -10,6 +10,7 @@
     $sectionLabel = match ($article->destination) {
         'turkey' => 'Турция',
         'vietnam' => 'Вьетнам',
+        'thailand' => 'Таиланд',
         default => 'Статьи',
     };
     $destinationHref = filled($article->destination) ? '/'.ltrim((string) $article->destination, '/') : null;
@@ -178,7 +179,7 @@
                 '@type' => 'ImageObject',
                 'url' => \App\Support\Seo::absolute($pageImage),
             ],
-            'about' => in_array($article->destination, ['turkey', 'vietnam'], true)
+            'about' => in_array($article->destination, ['turkey', 'vietnam', 'thailand'], true)
                 ? [
                     '@type' => 'TouristDestination',
                     'name' => $sectionLabel,

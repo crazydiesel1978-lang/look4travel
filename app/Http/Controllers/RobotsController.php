@@ -9,6 +9,14 @@ class RobotsController extends Controller
 {
     public function __invoke(): Response
     {
+        if (! Seo::indexingAllowed()) {
+            return response("User-agent: *\nDisallow: /\n", 200, [
+                'Content-Type' => 'text/plain; charset=UTF-8',
+                'Cache-Control' => 'public, max-age=3600',
+                'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+            ]);
+        }
+
         $blockedAgents = [
             'ClaudeBot',
             'Amazonbot',

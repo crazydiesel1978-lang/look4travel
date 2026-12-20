@@ -42,6 +42,15 @@
                             <em>Зарубежная карта · Плати по всему миру</em>
                         </span>
                     </a>
+
+                    <a class="dest-banner" href="{{ url('/poleznye-ssylki/proverka-pasporta') }}" style="--dest-accent: #0b6e4f">
+                        <span class="dest-banner-photo" style="background-image: url('/images/destinations/travel-memo.jpg')"></span>
+                        <span class="dest-banner-shade" aria-hidden="true"></span>
+                        <span class="dest-banner-copy">
+                            <strong>Проверка паспорта</strong>
+                            <em>Срок загранпаспорта · даты поездки · гид въезда</em>
+                        </span>
+                    </a>
                 </div>
 
                 <div class="section-head links-countries-head">

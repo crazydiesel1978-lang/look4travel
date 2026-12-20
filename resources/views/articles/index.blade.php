@@ -21,6 +21,15 @@
             'schema' => ['@type' => 'Country', 'name' => 'Вьетнам'],
             'crumb' => ['name' => 'Вьетнам', 'url' => '/stati?destination=vietnam'],
         ],
+        'thailand' => [
+            'label' => 'про Таиланд',
+            'h1' => 'Статьи про Таиланд',
+            'title' => 'Статьи про Таиланд: Пхукет, Паттайя, Самуи, сезон — Look4travel',
+            'description' => 'Гиды Юлии Марковой по Таиланду: курорты, сезон, въезд и TDAC, Пхукет, Паттайя, Самуи, Краби, еда, цены и практические советы.',
+            'og' => '/images/destinations/thailand.jpg',
+            'schema' => ['@type' => 'Country', 'name' => 'Таиланд'],
+            'crumb' => ['name' => 'Таиланд', 'url' => '/stati?destination=thailand'],
+        ],
         default => [
             'label' => '',
             'h1' => 'Статьи',
@@ -61,10 +70,13 @@
                     <a href="{{ url('/stati') }}" @class(['is-active' => $destination === ''])>Все</a>
                     <a href="{{ url('/stati?destination=turkey') }}" @class(['is-active' => $destination === 'turkey'])>Турция</a>
                     <a href="{{ url('/stati?destination=vietnam') }}" @class(['is-active' => $destination === 'vietnam'])>Вьетнам</a>
+                    <a href="{{ url('/stati?destination=thailand') }}" @class(['is-active' => $destination === 'thailand'])>Таиланд</a>
                     @if ($destination === 'turkey')
                         <a href="{{ url('/turkey') }}">Страница Турции</a>
                     @elseif ($destination === 'vietnam')
                         <a href="{{ url('/vietnam') }}">Страница Вьетнама</a>
+                    @elseif ($destination === 'thailand')
+                        <a href="{{ url('/thailand') }}">Страница Таиланда</a>
                     @endif
                 </div>
             </div>

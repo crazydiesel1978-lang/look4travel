@@ -59,6 +59,11 @@
                             <li>{{ $point }}</li>
                         @endforeach
                     </ul>
+                    @if ($key === 'passport')
+                        <p class="entry-card-cta">
+                            <a href="{{ url('/poleznye-ssylki/proverka-pasporta/'.$guide['slug']) }}">Проверить срок паспорта</a>
+                        </p>
+                    @endif
                 </article>
             @endforeach
         </section>

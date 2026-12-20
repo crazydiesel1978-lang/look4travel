@@ -116,6 +116,7 @@ class Article extends Model
         return match ($this->destination) {
             'vietnam' => '/images/destinations/vietnam.jpg',
             'turkey' => '/images/destinations/turkey.jpg',
+            'thailand' => '/images/destinations/thailand.jpg',
             default => '/images/destinations/turkey.jpg',
         };
     }
@@ -133,6 +134,10 @@ class Article extends Model
 
         if ($this->destination === 'vietnam') {
             $tags = array_merge($tags, ['Вьетнам', 'туры во Вьетнам', 'Нячанг']);
+        }
+
+        if ($this->destination === 'thailand') {
+            $tags = array_merge($tags, ['Таиланд', 'туры в Таиланд', 'Пхукет', 'Паттайя']);
         }
 
         $slugTags = match ($this->slug) {
@@ -160,6 +165,18 @@ class Article extends Model
             'vietnam-ekskursii' => ['экскурсии во Вьетнаме'],
             'vietnam-ceny-byudzhet' => ['цены на Вьетнам', 'бюджет тура'],
             'vietnam-prakticheskie-sovety' => ['советы по Вьетнаму', 'связь', 'деньги'],
+            'thailand-kurorty-vybor' => ['курорты Таиланда', 'Пхукет', 'Паттайя', 'Самуи', 'Краби'],
+            'thailand-sezon-po-mesyacam' => ['сезон в Таиланде', 'когда ехать в Таиланд'],
+            'thailand-viza-vezd' => ['виза в Таиланд', 'безвиз Таиланд', 'TDAC'],
+            'thailand-pattaya' => ['Паттайя', 'отели Паттайи'],
+            'thailand-phuket' => ['Пхукет', 'пляжи Пхукета'],
+            'thailand-samui' => ['Самуи', 'остров Самуи'],
+            'thailand-krabi' => ['Краби', 'Рейли', 'Ао Нанг'],
+            'thailand-s-detmi' => ['Таиланд с детьми', 'семейный отдых'],
+            'thailand-eda' => ['еда в Таиланде', 'том ям', 'стритфуд'],
+            'thailand-ekskursii' => ['экскурсии в Таиланде'],
+            'thailand-ceny-byudzhet' => ['цены на Таиланд', 'бюджет тура'],
+            'thailand-prakticheskie-sovety' => ['советы по Таиланду', 'связь', 'деньги'],
             default => [],
         };
 

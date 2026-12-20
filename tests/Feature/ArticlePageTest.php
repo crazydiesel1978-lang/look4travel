@@ -64,6 +64,26 @@ class ArticlePageTest extends TestCase
             ->assertSee('Статьи про Вьетнам')
             ->assertSee('Тестовая статья про Вьетнам')
             ->assertSee('/vietnam', false);
+
+        Article::query()->updateOrCreate(
+            ['slug' => 'thailand-test-article'],
+            [
+                'title' => 'Тестовая статья про Таиланд',
+                'excerpt' => 'Краткое описание тестовой статьи про курорты Таиланда.',
+                'body' => str_repeat("Пхукет и Паттайя — разные характеры отдыха.\n\n", 800),
+                'cover' => '/images/destinations/thailand.jpg',
+                'destination' => 'thailand',
+                'published_at' => now()->subDay(),
+                'is_published' => true,
+                'sort_order' => 201,
+            ],
+        );
+
+        $this->get('/stati?destination=thailand')
+            ->assertOk()
+            ->assertSee('Статьи про Таиланд')
+            ->assertSee('Тестовая статья про Таиланд')
+            ->assertSee('/thailand', false);
     }
 
     public function test_article_show_page_has_seo_and_body(): void
@@ -96,6 +116,32 @@ class ArticlePageTest extends TestCase
             ->assertSee('Сравнение Антальи, Кемера, Белека и Сиде', false);
     }
 
+    public function test_thailand_article_show_page_has_destination_cta(): void
+    {
+        $article = Article::query()->updateOrCreate(
+            ['slug' => 'thailand-show-article'],
+            [
+                'title' => 'Как выбрать курорт в Таиланде',
+                'excerpt' => 'Сравнение Паттайи, Пхукета, Самуи и Краби для разных типов отдыха.',
+                'body' => "## Кому какой курорт\n\n".str_repeat('Практический совет для туристов Look4travel. ', 400)."\n\n## Когда лучше ехать\n\nДля Пхукета обычно комфортнее ноябрь–апрель.\n",
+                'cover' => '/images/articles/thailand-kurorty.jpg',
+                'destination' => 'thailand',
+                'published_at' => now()->subDay(),
+                'is_published' => true,
+                'sort_order' => 202,
+            ],
+        );
+
+        $this->get('/stati/'.$article->slug)
+            ->assertOk()
+            ->assertSee('Как выбрать курорт в Таиланде')
+            ->assertSee('Таиланд')
+            ->assertSee('/thailand', false)
+            ->assertSee('/poleznye-ssylki/thailand', false)
+            ->assertSee('/images/articles/thailand-kurorty.jpg', false)
+            ->assertSee('FAQPage', false);
+    }
+
     public function test_articles_llms_and_sitemap_include_stati(): void
     {
         $this->get('/stati/llms.txt')
@@ -107,7 +153,8 @@ class ArticlePageTest extends TestCase
             ->assertOk()
             ->assertSee('/stati', false)
             ->assertSee('destination=turkey', false)
-            ->assertSee('destination=vietnam', false);
+            ->assertSee('destination=vietnam', false)
+            ->assertSee('destination=thailand', false);
     }
 
     public function test_header_contains_articles_menu_link(): void

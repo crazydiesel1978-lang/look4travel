@@ -23,6 +23,7 @@ class SitemapController extends Controller
             ['loc' => Seo::canonical('/stati'), 'changefreq' => 'weekly', 'priority' => '0.8', 'lastmod' => $now],
             ['loc' => Seo::canonical('/stati?destination=turkey'), 'changefreq' => 'weekly', 'priority' => '0.75', 'lastmod' => $now],
             ['loc' => Seo::canonical('/stati?destination=vietnam'), 'changefreq' => 'weekly', 'priority' => '0.75', 'lastmod' => $now],
+            ['loc' => Seo::canonical('/stati?destination=thailand'), 'changefreq' => 'weekly', 'priority' => '0.75', 'lastmod' => $now],
             ['loc' => Seo::canonical('/landingcruise'), 'changefreq' => 'daily', 'priority' => '0.8', 'lastmod' => $now],
         ];
 
@@ -84,6 +85,22 @@ class SitemapController extends Controller
         ];
 
         $urls[] = [
+            'loc' => Seo::canonical('/poleznye-ssylki/proverka-pasporta'),
+            'changefreq' => 'monthly',
+            'priority' => '0.7',
+            'lastmod' => $now,
+        ];
+
+        foreach (array_keys(config('country_entry_guides', [])) as $countrySlug) {
+            $urls[] = [
+                'loc' => Seo::canonical('/poleznye-ssylki/proverka-pasporta/'.$countrySlug),
+                'changefreq' => 'monthly',
+                'priority' => '0.65',
+                'lastmod' => $now,
+            ];
+        }
+
+        $urls[] = [
             'loc' => Seo::canonical('/koncerty-i-shou'),
             'changefreq' => 'daily',
             'priority' => '0.8',
@@ -98,7 +115,6 @@ class SitemapController extends Controller
                 'lastmod' => $now,
             ];
         }
-
 
         foreach (array_keys(config('country_entry_guides', [])) as $countrySlug) {
             $urls[] = [

@@ -15,6 +15,29 @@ class Seo
         return str_starts_with(strtolower((string) config('app.url')), 'https://');
     }
 
+    public static function indexingAllowed(?string $host = null): bool
+    {
+        $host = strtolower($host ?: (string) request()->getHost());
+        $blocked = config('seo.noindex_hosts', ['dev.look4travel.ru']);
+
+        if (! is_array($blocked)) {
+            return true;
+        }
+
+        return ! in_array($host, array_map('strtolower', $blocked), true);
+    }
+
+    public static function robotsMeta(?string $pageRobots = null): string
+    {
+        if (! self::indexingAllowed()) {
+            return 'noindex,nofollow,noarchive';
+        }
+
+        $pageRobots = trim((string) $pageRobots);
+
+        return $pageRobots !== '' ? $pageRobots : 'index,follow,max-image-preview:large';
+    }
+
     public static function baseUrl(): string
     {
         $appUrl = rtrim((string) config('app.url'), '/');

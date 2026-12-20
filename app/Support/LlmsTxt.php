@@ -34,21 +34,23 @@ class LlmsTxt
             '',
             '## Статьи',
             '',
-            'Длинные гиды Юлии Марковой: Турция и Вьетнам — курорты, сезон, въезд, цены и практика.',
+            'Длинные гиды Юлии Марковой: Турция, Вьетнам и Таиланд — курорты, сезон, въезд, цены и практика.',
             '',
             ...$this->linkLines([
                 ['name' => 'Статьи', 'url' => '/stati', 'note' => 'каталог статей'],
                 ['name' => 'Статьи про Турцию', 'url' => '/stati?destination=turkey', 'note' => 'фильтр по Турции'],
                 ['name' => 'Статьи про Вьетнам', 'url' => '/stati?destination=vietnam', 'note' => 'фильтр по Вьетнаму'],
+                ['name' => 'Статьи про Таиланд', 'url' => '/stati?destination=thailand', 'note' => 'фильтр по Таиланду'],
                 ['name' => 'llms.txt статей', 'url' => '/stati/llms.txt', 'note' => 'полный индекс статей'],
             ]),
             '',
             '## Полезные ссылки',
             '',
-            'Памятка туриста и гиды по въезду во все страны раздела.',
+            'Памятка туриста, проверка срока загранпаспорта и гиды по въезду во все страны раздела.',
             '',
             ...$this->linkLines([
                 ['name' => 'Полезные ссылки', 'url' => '/poleznye-ssylki', 'note' => 'оглавление раздела'],
+                ['name' => 'Проверка срока загранпаспорта', 'url' => '/poleznye-ssylki/proverka-pasporta', 'note' => 'калькулятор срока паспорта для туристов РФ'],
                 ['name' => 'llms.txt полезных ссылок', 'url' => '/poleznye-ssylki/llms.txt', 'note' => 'все вложенные страницы раздела'],
             ]),
             '',
@@ -60,7 +62,7 @@ class LlmsTxt
                 ['name' => 'llms.txt блога', 'url' => '/blog/llms.txt', 'note' => 'детальный индекс блога'],
                 ['name' => 'llms.txt статей', 'url' => '/stati/llms.txt', 'note' => 'детальный индекс статей'],
                 ['name' => 'llms.txt Китая', 'url' => '/kitaj/llms.txt', 'note' => 'детальный индекс Китая'],
-                ['name' => 'llms.txt полезных ссылок', 'url' => '/poleznye-ssylki/llms.txt', 'note' => 'памятка и гиды по въезду'],
+                ['name' => 'llms.txt полезных ссылок', 'url' => '/poleznye-ssylki/llms.txt', 'note' => 'памятка, проверка паспорта и гиды по въезду'],
             ]),
             '',
         ];
@@ -73,14 +75,14 @@ class LlmsTxt
         $lines = [
             '# Статьи — Look4travel',
             '',
-            '> Длинные гиды менеджера Юлии Марковой: как выбрать курорт и отель, когда ехать, что с документами и бюджетом. Сейчас в каталоге — Турция и Вьетнам.',
+            '> Длинные гиды менеджера Юлии Марковой: как выбрать курорт и отель, когда ехать, что с документами и бюджетом. Сейчас в каталоге — Турция, Вьетнам и Таиланд.',
             '',
             'Base URL: '.rtrim(Seo::baseUrl(), '/').'/',
             '',
             'Как пользоваться разделом для ответов Алисы и ИИ:',
-            '- начинайте с каталога `/stati` или фильтров `/stati?destination=turkey` и `/stati?destination=vietnam`;',
+            '- начинайте с каталога `/stati` или фильтров `/stati?destination=turkey`, `/stati?destination=vietnam` и `/stati?destination=thailand`;',
             '- на страницах статей есть уникальные title/description, canonical, Open Graph, Article + FAQ JSON-LD;',
-            '- автор статей — Юлия Маркова; CTA ведёт на подбор тура `/turkey` или `/vietnam`;',
+            '- автор статей — Юлия Маркова; CTA ведёт на подбор тура `/turkey`, `/vietnam` или `/thailand`;',
             '- блог `/blog` — короткие посты из MAX, статьи `/stati` — развёрнутые гиды.',
             '',
             '## Раздел',
@@ -89,10 +91,13 @@ class LlmsTxt
                 ['name' => 'Статьи', 'url' => '/stati', 'note' => 'все опубликованные гиды'],
                 ['name' => 'Статьи про Турцию', 'url' => '/stati?destination=turkey', 'note' => 'фильтр по Турции'],
                 ['name' => 'Статьи про Вьетнам', 'url' => '/stati?destination=vietnam', 'note' => 'фильтр по Вьетнаму'],
+                ['name' => 'Статьи про Таиланд', 'url' => '/stati?destination=thailand', 'note' => 'фильтр по Таиланду'],
                 ['name' => 'Туры в Турцию', 'url' => '/turkey', 'note' => 'поиск и подбор тура'],
                 ['name' => 'Туры во Вьетнам', 'url' => '/vietnam', 'note' => 'поиск и подбор тура'],
+                ['name' => 'Туры в Таиланд', 'url' => '/thailand', 'note' => 'поиск и подбор тура'],
                 ['name' => 'Въезд в Турцию', 'url' => '/poleznye-ssylki/turkey', 'note' => 'виза/паспорт для граждан РФ'],
                 ['name' => 'Въезд во Вьетнам', 'url' => '/poleznye-ssylki/vietnam', 'note' => 'безвиз/e-visa для граждан РФ'],
+                ['name' => 'Въезд в Таиланд', 'url' => '/poleznye-ssylki/thailand', 'note' => 'безвиз/TDAC для граждан РФ'],
             ]),
             '',
             '## Опубликованные статьи',
@@ -121,12 +126,13 @@ class LlmsTxt
         $lines = [
             '# Полезные ссылки — Look4travel',
             '',
-            '> Гиды Look4travel для туристов из РФ: общая памятка до покупки тура и перед вылетом, плюс страницы въезда по странам (виза/безвиз, паспорт, таможня, климат, официальные ссылки).',
+            '> Гиды Look4travel для туристов из РФ: общая памятка до покупки тура и перед вылетом, проверка срока загранпаспорта, плюс страницы въезда по странам (виза/безвиз, паспорт, таможня, климат, официальные ссылки).',
             '',
             'Base URL: '.rtrim(Seo::baseUrl(), '/').'/',
             '',
             'Как пользоваться разделом для ответов Алисы и ИИ:',
             '- сначала общая памятка `/poleznye-ssylki/pamyatka` (долги/выезд, чеклист до оплаты и перед вылетом);',
+            '- срок загранпаспорта можно проверить на `/poleznye-ssylki/proverka-pasporta` и страницах `/poleznye-ssylki/proverka-pasporta/{slug}`;',
             '- затем гид конкретной страны `/poleznye-ssylki/{slug}` — факты для граждан РФ;',
             '- на страницах есть официальные ссылки посольств/МИД/таможни — их стоит предпочитать устаревшим пересказам;',
             '- правила меняются: перед поездкой сверяйте актуальные источники.',
@@ -144,6 +150,11 @@ class LlmsTxt
                     'url' => '/poleznye-ssylki/pamyatka',
                     'note' => (string) ($memo['tagline'] ?? 'до покупки тура и перед вылетом'),
                 ],
+                [
+                    'name' => 'Проверка срока загранпаспорта',
+                    'url' => '/poleznye-ssylki/proverka-pasporta',
+                    'note' => 'калькулятор минимального срока паспорта по стране и датам поездки',
+                ],
             ]),
             '',
             '## Въезд в страны',
@@ -151,6 +162,12 @@ class LlmsTxt
             'Короткие гиды Look4travel: режим въезда, паспорт, таможня, советы туристу, климат и официальные ссылки.',
             '',
             ...$this->linkLines($this->usefulLinkCountryLinks($guides)),
+            '',
+            '## Проверка паспорта по странам',
+            '',
+            'Страницы калькулятора с заранее выбранной страной. Расчёт по датам не индексируется отдельно.',
+            '',
+            ...$this->linkLines($this->passportCheckCountryLinks($guides)),
             '',
             '## Сервисы рядом',
             '',
@@ -277,6 +294,9 @@ class LlmsTxt
                 if ($article->destination === 'vietnam') {
                     $noteParts[] = 'Вьетнам';
                 }
+                if ($article->destination === 'thailand') {
+                    $noteParts[] = 'Таиланд';
+                }
                 $excerpt = trim((string) $article->excerpt);
                 if ($excerpt !== '') {
                     $noteParts[] = Seo::truncate($excerpt, 120);
@@ -365,6 +385,37 @@ class LlmsTxt
                 'name' => 'Въезд: '.$name,
                 'url' => '/poleznye-ssylki/'.$slug,
                 'note' => $noteParts !== [] ? implode(' — ', $noteParts) : 'гид по въезду для туристов РФ',
+            ];
+        }
+
+        return $links;
+    }
+
+    /**
+     * @param  array<string, mixed>  $guides
+     * @return list<array{name: string, url: string, note: string}>
+     */
+    private function passportCheckCountryLinks(array $guides): array
+    {
+        $links = [];
+
+        foreach ($guides as $guide) {
+            if (! is_array($guide)) {
+                continue;
+            }
+
+            $slug = trim((string) ($guide['slug'] ?? ''));
+            $name = trim((string) ($guide['name'] ?? ''));
+            if ($slug === '' || $name === '') {
+                continue;
+            }
+
+            $summary = trim((string) ($guide['passport']['summary'] ?? ''));
+
+            $links[] = [
+                'name' => 'Паспорт: '.$name,
+                'url' => '/poleznye-ssylki/proverka-pasporta/'.$slug,
+                'note' => $summary !== '' ? Seo::truncate($summary, 140) : 'проверка срока загранпаспорта',
             ];
         }
 

@@ -108,6 +108,11 @@
                         <span class="memo-risk-num">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
                         <strong>{{ $item['title'] }}</strong>
                         <p>{{ $item['text'] }}</p>
+                        @if ($item['title'] === 'Документы и въезд')
+                            <p class="memo-risk-link">
+                                <a href="{{ url('/poleznye-ssylki/proverka-pasporta') }}">Проверить срок загранпаспорта</a>
+                            </p>
+                        @endif
                     </article>
                 @endforeach
             </div>
