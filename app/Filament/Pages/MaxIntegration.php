@@ -89,7 +89,7 @@ class MaxIntegration extends Page
                     TextInput::make('max_chat_id')
                         ->label('ID канала (chat_id)')
                         ->maxLength(64)
-                        ->helperText('Числовой ID канала MAX, куда добавлен бот.'),
+                        ->helperText('Числовой ID, например -69422758193765. Ссылку вида https://max.ru/... можно вставить сюда: она будет преобразована в chat_id.'),
                     TextInput::make('max_webhook_secret')
                         ->label('Secret вебхука')
                         ->maxLength(256)
@@ -109,10 +109,26 @@ class MaxIntegration extends Page
         $data = $this->form->getState();
         $setting = SiteSetting::query()->findOrFail($this->settingId);
 
+        $chatId = filled($data['max_chat_id'] ?? null) ? trim((string) $data['max_chat_id']) : null;
+        $channelUrl = filled($data['max_channel_url'] ?? null) ? trim((string) $data['max_channel_url']) : null;
+        if (filled($chatId)) {
+            try {
+                $resolved = app(MaxClient::class)->resolveChatId($chatId);
+                if ($channelUrl === null && str_contains($chatId, 'max.ru/')) {
+                    $channelUrl = str_starts_with($chatId, 'http') ? $chatId : 'https://'.$chatId;
+                }
+                $chatId = $resolved;
+            } catch (MaxException $exception) {
+                Notification::make()->title('Некорректный chat_id')->body($exception->getMessage())->danger()->send();
+
+                return;
+            }
+        }
+
         $payload = [
-            'max_chat_id' => filled($data['max_chat_id'] ?? null) ? trim((string) $data['max_chat_id']) : null,
+            'max_chat_id' => $chatId,
             'max_webhook_secret' => filled($data['max_webhook_secret'] ?? null) ? trim((string) $data['max_webhook_secret']) : null,
-            'max_channel_url' => filled($data['max_channel_url'] ?? null) ? trim((string) $data['max_channel_url']) : null,
+            'max_channel_url' => $channelUrl,
         ];
 
         if (filled($data['max_bot_token'] ?? null)) {

@@ -99,7 +99,7 @@ class MaxBlogSyncTest extends TestCase
     public function test_display_html_keeps_max_emoji_and_markup_offsets(): void
     {
         // 🎉 is a UTF-16 surrogate pair (2 code units); markup from MAX counts those units.
-        $text = "🎉МАЛЬДИВЫ ЦЕНЫ";
+        $text = '🎉МАЛЬДИВЫ ЦЕНЫ';
         $post = BlogPost::query()->create([
             'max_message_id' => 'mid-emoji',
             'max_url' => 'https://max.ru/look4travel/emoji',
@@ -170,6 +170,45 @@ class MaxBlogSyncTest extends TestCase
         $this->assertDatabaseHas('blog_posts', [
             'max_message_id' => 'mid-10',
             'text' => 'История канала MAX',
+        ]);
+    }
+
+    public function test_sync_resolves_channel_url_to_numeric_chat_id(): void
+    {
+        SiteSetting::current()->update([
+            'max_chat_id' => 'https://max.ru/id9723099365_biz',
+            'max_channel_url' => null,
+        ]);
+
+        Http::fake([
+            'https://max.ru/id9723099365_biz' => Http::response('channelId:69422758193765,isVerified:false', 200),
+            'https://platform-api2.max.ru/chats/-69422758193765' => Http::response([
+                'chat_id' => -69422758193765,
+                'type' => 'channel',
+            ], 200),
+            'https://platform-api2.max.ru/messages*' => Http::response([
+                'messages' => [
+                    [
+                        'timestamp' => 1764600000000,
+                        'url' => 'https://max.ru/id9723099365_biz/10',
+                        'body' => [
+                            'mid' => 'mid-url',
+                            'text' => 'Пост после разбора ссылки канала',
+                            'attachments' => [],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $result = app(MaxBlogSync::class)->syncFromApi(1);
+
+        $this->assertSame(1, $result['imported']);
+        $this->assertSame('-69422758193765', SiteSetting::current()->fresh()->max_chat_id);
+        $this->assertSame('https://max.ru/id9723099365_biz', SiteSetting::current()->fresh()->max_channel_url);
+        $this->assertDatabaseHas('blog_posts', [
+            'max_message_id' => 'mid-url',
+            'text' => 'Пост после разбора ссылки канала',
         ]);
     }
 }

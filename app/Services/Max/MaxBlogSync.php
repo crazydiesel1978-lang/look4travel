@@ -77,7 +77,11 @@ class MaxBlogSync
         }
 
         $chatId = data_get($message, 'recipient.chat_id');
-        $configured = $this->max->chatId();
+        try {
+            $configured = $this->max->chatId();
+        } catch (MaxException) {
+            return false;
+        }
         if ($configured !== null && (string) $chatId !== (string) $configured) {
             return false;
         }

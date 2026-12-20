@@ -19,11 +19,44 @@ class MaxClient
 
     public function chatId(): ?string
     {
+        $raw = $this->rawChatId();
+        if (blank($raw)) {
+            return null;
+        }
+
+        return $this->resolveChatId($raw);
+    }
+
+    public function rawChatId(): ?string
+    {
         $stored = SiteSetting::current()->max_chat_id;
 
         return filled($stored) ? (string) $stored : (filled(config('services.max.chat_id'))
             ? (string) config('services.max.chat_id')
             : null);
+    }
+
+    public function resolveChatId(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            throw new MaxException('chat_id канала MAX не задан.');
+        }
+
+        if (preg_match('/^-?\d+$/', $value) === 1) {
+            return $this->canonicalizeNumericChatId($value);
+        }
+
+        $slug = $this->channelSlug($value);
+        if ($slug === null) {
+            throw new MaxException('Укажите числовой chat_id канала MAX, а не ссылку. Сейчас сохранено: '.$value);
+        }
+
+        $channelId = $this->channelIdFromPublicPage($slug);
+        $chatId = $this->canonicalizeNumericChatId('-'.$channelId);
+        $this->persistResolvedChatId($chatId, $value);
+
+        return $chatId;
     }
 
     public function webhookSecret(): ?string
@@ -42,7 +75,7 @@ class MaxClient
 
     public function configured(): bool
     {
-        return filled($this->token()) && filled($this->chatId());
+        return filled($this->token()) && filled($this->rawChatId());
     }
 
     /**
@@ -145,6 +178,74 @@ class MaxClient
         }
 
         return $request;
+    }
+
+    private function canonicalizeNumericChatId(string $chatId): string
+    {
+        if (str_starts_with($chatId, '-')) {
+            return $chatId;
+        }
+
+        try {
+            $chat = $this->get('/chats/-'.$chatId);
+            if (filled($chat['chat_id'] ?? null)) {
+                return (string) $chat['chat_id'];
+            }
+        } catch (MaxException) {
+            // Public pages expose an unsigned channelId; Bot API uses the signed chat_id.
+        }
+
+        return $chatId;
+    }
+
+    private function channelSlug(string $value): ?string
+    {
+        $value = trim($value);
+        if (preg_match('~(?:https?://)?(?:www\.)?max\.ru/(@?[A-Za-z0-9._-]+)~i', $value, $matches) === 1) {
+            return ltrim($matches[1], '@');
+        }
+
+        if (preg_match('/^@?[A-Za-z0-9._-]+$/', $value) === 1 && ! preg_match('/^-?\d+$/', $value)) {
+            return ltrim($value, '@');
+        }
+
+        return null;
+    }
+
+    private function channelIdFromPublicPage(string $slug): string
+    {
+        try {
+            $response = Http::timeout(20)
+                ->withHeaders(['User-Agent' => 'Look4travelBot/1.0'])
+                ->get('https://max.ru/'.$slug);
+        } catch (ConnectionException $exception) {
+            throw new MaxException('Не удалось открыть страницу канала MAX: '.$exception->getMessage(), 0, $exception);
+        }
+
+        if (! $response->successful()) {
+            throw new MaxException('Не удалось открыть канал MAX https://max.ru/'.$slug);
+        }
+
+        if (preg_match('/channelId:(-?\d+)/', $response->body(), $matches) !== 1) {
+            throw new MaxException('На странице канала MAX не найден числовой chat_id. Укажите ID вручную, например -69422758193765.');
+        }
+
+        return ltrim($matches[1], '-');
+    }
+
+    private function persistResolvedChatId(string $chatId, string $original): void
+    {
+        $setting = SiteSetting::current();
+        $payload = ['max_chat_id' => $chatId];
+        if (blank($setting->max_channel_url) && str_contains($original, 'max.ru/')) {
+            $payload['max_channel_url'] = str_starts_with($original, 'http')
+                ? $original
+                : 'https://max.ru/'.$this->channelSlug($original);
+        }
+
+        if ((string) $setting->max_chat_id !== $chatId || isset($payload['max_channel_url'])) {
+            $setting->update($payload);
+        }
     }
 
     /**
