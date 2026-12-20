@@ -76,10 +76,15 @@
     $monthOptions = ['' => 'Любой месяц'] + $months;
 
     $quick = [
-        ['label' => 'Морские круизы', 'query' => ['type' => 'sea']],
-        ['label' => 'Речные по России', 'query' => ['type' => 'river']],
-        ['label' => 'Речные по миру', 'query' => ['type' => 'riverForeign']],
+        ['label' => 'Круизы из Китая', 'query' => ['type' => 'sea', 'country' => 90]],
+        ['label' => 'Круизы по Нилу', 'query' => ['type' => 'river', 'river' => 96]],
+        ['label' => 'Круизы без визы', 'query' => ['visa' => 1]],
+        ['label' => 'Русские группы', 'query' => ['group' => 1]],
     ];
+    $quickOnly = $type === '' && (empty($filters['river']) && empty($filters['country'])) && (! empty($filters['visa']) || ! empty($filters['group']));
+    if ($quickOnly) {
+        $tab = '';
+    }
 @endphp
 
 <div class="search-card cruise-search">
@@ -90,13 +95,15 @@
     </nav>
 
     <form class="cruise-search-form" method="get" action="{{ route('cruises.index') }}">
-        @if ($tab === 'river-world')
-            <input type="hidden" name="type" value="riverForeign">
+        @if ($quickOnly)
+            {{-- Visa-free and Russian-group links search the whole catalog. --}}
+        @elseif ($type === 'river' || $tab === 'river-ru')
+            <input type="hidden" name="type" value="river">
             @if (! empty($filters['river']))
                 <input type="hidden" name="river" value="{{ $filters['river'] }}">
             @endif
-        @elseif ($tab === 'river-ru')
-            <input type="hidden" name="type" value="river">
+        @elseif ($tab === 'river-world')
+            <input type="hidden" name="type" value="riverForeign">
             @if (! empty($filters['river']))
                 <input type="hidden" name="river" value="{{ $filters['river'] }}">
             @endif
@@ -105,6 +112,12 @@
             @if (! empty($filters['country']))
                 <input type="hidden" name="country" value="{{ $filters['country'] }}">
             @endif
+        @endif
+        @if (! empty($filters['visa']))
+            <input type="hidden" name="visa" value="{{ $filters['visa'] }}">
+        @endif
+        @if (! empty($filters['group']))
+            <input type="hidden" name="group" value="{{ $filters['group'] }}">
         @endif
 
         <div class="cruise-fields">

@@ -35,7 +35,7 @@ class InfoflotCacheOnlyHttpTest extends TestCase
     {
         $nearest = app(CruiseCatalog::class)->homeNearest();
 
-        $this->assertSame(['sea' => [], 'riverRu' => [], 'riverWorld' => []], $nearest);
+        $this->assertSame(['china' => [], 'nile' => [], 'visaFree' => [], 'russianGroup' => []], $nearest);
         Http::assertNothingSent();
     }
 
@@ -51,17 +51,19 @@ class InfoflotCacheOnlyHttpTest extends TestCase
 
     public function test_home_nearest_serves_warm_cache_without_api(): void
     {
-        Cache::put('infoflot.home.nearest.v4', [
-            'sea' => [['id' => 10, 'title' => 'Sea']],
-            'riverRu' => [['id' => 20, 'title' => 'Russia']],
-            'riverWorld' => [['id' => 30, 'title' => 'World']],
+        Cache::put('infoflot.home.nearest.v5', [
+            'china' => [['id' => 10, 'title' => 'China']],
+            'nile' => [['id' => 20, 'title' => 'Nile']],
+            'visaFree' => [['id' => 30, 'title' => 'Visa']],
+            'russianGroup' => [['id' => 40, 'title' => 'Group']],
         ], 3600);
 
         $nearest = app(CruiseCatalog::class)->homeNearest();
 
-        $this->assertCount(1, $nearest['sea']);
-        $this->assertCount(1, $nearest['riverRu']);
-        $this->assertCount(1, $nearest['riverWorld']);
+        $this->assertCount(1, $nearest['china']);
+        $this->assertCount(1, $nearest['nile']);
+        $this->assertCount(1, $nearest['visaFree']);
+        $this->assertCount(1, $nearest['russianGroup']);
         Http::assertNothingSent();
     }
 

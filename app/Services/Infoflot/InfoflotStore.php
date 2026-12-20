@@ -38,9 +38,9 @@ class InfoflotStore
         $page = $this->get(CruiseCatalog::PAGE_CACHE_PREFIX.md5(json_encode([]) ?: ''));
 
         $homeOk = is_array($home)
-            && ($home['sea'] ?? []) !== []
-            && ($home['riverRu'] ?? []) !== []
-            && ($home['riverWorld'] ?? []) !== [];
+            && collect(CruiseCatalog::HOME_BUCKETS)->every(
+                fn (string $bucket): bool => ($home[$bucket] ?? []) !== []
+            );
         $pageOk = is_array($page)
             && ((($page['collections'] ?? []) !== []) || (($page['banners'] ?? []) !== []));
 

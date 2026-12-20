@@ -7,24 +7,25 @@ use Illuminate\Support\Str;
 
 class CruiseCatalog
 {
-    public const HOME_CACHE_KEY = 'infoflot.home.nearest.v4';
+    public const HOME_CACHE_KEY = 'infoflot.home.nearest.v5';
 
-    public const PAGE_CACHE_PREFIX = 'infoflot.page.v11.';
+    public const PAGE_CACHE_PREFIX = 'infoflot.page.v12.';
 
-    public const BUTTONS_CACHE_KEY = 'infoflot.buttons.v3';
+    public const BUTTONS_CACHE_KEY = 'infoflot.buttons.v4';
 
     /**
      * @var list<string>
      */
-    public const HOME_BUCKETS = ['sea', 'riverRu', 'riverWorld'];
+    public const HOME_BUCKETS = ['china', 'nile', 'visaFree', 'russianGroup'];
 
     /**
      * @var list<array{title: string, bucket: string, link: array<string, int|string>, query: array<string, int|string>}>
      */
     public const BUTTONS = [
-        ['title' => 'Морские круизы', 'bucket' => 'sea', 'link' => ['type' => 'sea'], 'query' => ['type' => 'sea']],
-        ['title' => 'Речные по России', 'bucket' => 'riverRu', 'link' => ['type' => 'river'], 'query' => ['type' => 'riverAsOnMainSite']],
-        ['title' => 'Речные по миру', 'bucket' => 'riverWorld', 'link' => ['type' => 'riverForeign'], 'query' => ['type' => 'riverForeignAsOnMainSite']],
+        ['title' => 'Круизы из Китая', 'bucket' => 'china', 'link' => ['type' => 'sea', 'country' => 90], 'query' => ['type' => 'sea', 'startCountry' => 90]],
+        ['title' => 'Круизы по Нилу', 'bucket' => 'nile', 'link' => ['type' => 'river', 'river' => 96], 'query' => ['type' => 'river', 'rivers' => 96]],
+        ['title' => 'Круизы без визы', 'bucket' => 'visaFree', 'link' => ['visa' => 1], 'query' => ['noVisa' => 1]],
+        ['title' => 'Русские группы', 'bucket' => 'russianGroup', 'link' => ['group' => 1], 'query' => ['isRussianGroup' => 1]],
     ];
 
     private bool $forceRefresh = false;
@@ -49,7 +50,7 @@ class CruiseCatalog
         $this->forceRefresh = true;
         $this->shipsCatalog = null;
 
-        $home = ['sea' => [], 'riverRu' => [], 'riverWorld' => []];
+        $home = ['china' => [], 'nile' => [], 'visaFree' => [], 'russianGroup' => []];
         $page = ['collections' => [], 'banners' => [], 'buttons' => []];
         $ships = 0;
         $cruiseIds = [];
@@ -81,7 +82,7 @@ class CruiseCatalog
         }
 
         return [
-            'home' => ($home['sea'] ?? []) !== [] && ($home['riverRu'] ?? []) !== [] && ($home['riverWorld'] ?? []) !== [],
+            'home' => ($home['china'] ?? []) !== [] && ($home['nile'] ?? []) !== [] && ($home['visaFree'] ?? []) !== [] && ($home['russianGroup'] ?? []) !== [],
             'page' => ($page['collections'] ?? []) !== [] || ($page['banners'] ?? []) !== [],
             'buttons' => count($page['buttons'] ?? []),
             'ships' => $ships,
@@ -188,16 +189,17 @@ class CruiseCatalog
     }
 
     /**
-     * @return array{sea: list<array<string, mixed>>, riverRu: list<array<string, mixed>>, riverWorld: list<array<string, mixed>>}
+     * @return array{china: list<array<string, mixed>>, nile: list<array<string, mixed>>, visaFree: list<array<string, mixed>>, russianGroup: list<array<string, mixed>>}
      */
     public function homeNearest(): array
     {
-        $empty = ['sea' => [], 'riverRu' => [], 'riverWorld' => []];
+        $empty = ['china' => [], 'nile' => [], 'visaFree' => [], 'russianGroup' => []];
         $cached = $this->store->get(self::HOME_CACHE_KEY);
         $cachedOk = is_array($cached)
-            && ($cached['sea'] ?? []) !== []
-            && ($cached['riverRu'] ?? []) !== []
-            && ($cached['riverWorld'] ?? []) !== [];
+            && ($cached['china'] ?? []) !== []
+            && ($cached['nile'] ?? []) !== []
+            && ($cached['visaFree'] ?? []) !== []
+            && ($cached['russianGroup'] ?? []) !== [];
 
         if (! $this->forceRefresh && $cachedOk) {
             return $cached;
@@ -209,29 +211,30 @@ class CruiseCatalog
                 : $empty;
         }
 
-        $queries = [
-            'sea' => ['limit' => 12, 'sort' => 'date', 'type' => 'sea'],
-            'riverRu' => ['limit' => 12, 'sort' => 'date', 'type' => 'riverAsOnMainSite'],
-            'riverWorld' => ['limit' => 12, 'sort' => 'date', 'type' => 'riverForeignAsOnMainSite'],
-        ];
+        $queries = [];
+        $calls = [];
+        foreach (self::BUTTONS as $button) {
+            $bucket = (string) $button['bucket'];
+            $queries[$bucket] = ['limit' => 12, 'sort' => 'date'] + $button['query'];
+            $calls[$bucket] = ['path' => '/cruises', 'query' => $queries[$bucket]];
+        }
 
         try {
-            $payload = $this->client->pool([
-                'sea' => ['path' => '/cruises', 'query' => $queries['sea']],
-                'riverRu' => ['path' => '/cruises', 'query' => $queries['riverRu']],
-                'riverWorld' => ['path' => '/cruises', 'query' => $queries['riverWorld']],
-            ]);
+            $payload = $this->client->pool($calls);
         } catch (InfoflotException) {
             return $cachedOk ? $cached : $empty;
         }
 
-        $page = [
-            'sea' => $this->nearestCards($this->cruiseList($payload['sea'] ?? null, $queries['sea']), 4, 'sea'),
-            'riverRu' => $this->nearestCards($this->cruiseList($payload['riverRu'] ?? null, $queries['riverRu']), 4, 'riverRu'),
-            'riverWorld' => $this->nearestCards($this->cruiseList($payload['riverWorld'] ?? null, $queries['riverWorld']), 4, 'riverWorld'),
-        ];
+        $page = [];
+        foreach (self::HOME_BUCKETS as $bucket) {
+            $page[$bucket] = $this->nearestCards(
+                $this->cruiseList($payload[$bucket] ?? null, $queries[$bucket]),
+                4,
+                $bucket,
+            );
+        }
 
-        if ($page['sea'] !== [] && $page['riverRu'] !== [] && $page['riverWorld'] !== []) {
+        if (collect(self::HOME_BUCKETS)->every(fn (string $bucket): bool => ($page[$bucket] ?? []) !== [])) {
             $this->store->put(self::HOME_CACHE_KEY, $page, $this->ttl('home'));
 
             return $page;
@@ -1072,6 +1075,7 @@ class CruiseCatalog
             'operator' => $filters['operator'] ?? null,
             'ship' => $filters['ship'] ?? null,
             'isRussianGroup' => $filters['group'] ?? null,
+            'noVisa' => $filters['visa'] ?? null,
             'dateStartFrom' => $filters['from'] ?? null,
             'dateStartTo' => $filters['to'] ?? null,
             'nightsMin' => $nightsMin,
@@ -1096,7 +1100,7 @@ class CruiseCatalog
      */
     private function inScope(array $filters): bool
     {
-        foreach (['operator', 'group', 'route', 'region', 'promo'] as $blocked) {
+        foreach (['operator', 'route', 'region', 'promo'] as $blocked) {
             if (! empty($filters[$blocked])) {
                 return false;
             }
@@ -1255,7 +1259,7 @@ class CruiseCatalog
     private function clean(array $filters): array
     {
         $clean = [];
-        foreach (['type', 'city', 'country', 'operator', 'group', 'from', 'to', 'nights', 'route', 'river', 'region', 'promo', 'adults', 'month', 'destination', 'page'] as $key) {
+        foreach (['type', 'city', 'country', 'operator', 'group', 'visa', 'from', 'to', 'nights', 'route', 'river', 'region', 'promo', 'adults', 'month', 'destination', 'page'] as $key) {
             $value = $filters[$key] ?? null;
             if (is_string($value)) {
                 $value = trim($value);
@@ -1705,7 +1709,7 @@ class CruiseCatalog
         $river = (string) ($filters['river'] ?? '');
 
         if ($type === '' && $river === '' && empty($filters['country'])) {
-            return 'sea';
+            return null;
         }
 
         if (in_array($type, ['sea', 'seaAsOnMainSite'], true) || ($type === '' && ! empty($filters['country']))) {

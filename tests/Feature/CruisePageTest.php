@@ -171,6 +171,10 @@ class CruisePageTest extends TestCase
             ->assertSee('Морские круизы')
             ->assertSee('Речные по России')
             ->assertSee('Речные по миру')
+            ->assertSee('Круизы из Китая')
+            ->assertSee('Круизы по Нилу')
+            ->assertSee('Круизы без визы')
+            ->assertSee('Русские группы')
             ->assertDontSee('Из Сочи')
             ->assertDontSee('Круизы MSC')
             ->assertSee('Направление')
@@ -219,9 +223,53 @@ class CruisePageTest extends TestCase
         $this->get('/landingcruise?type=river&river=96')
             ->assertOk()
             ->assertSee('Найдено')
-            ->assertSee('Речные по миру')
+            ->assertSee('Круизы по Нилу')
             ->assertDontSee('Карелия')
             ->assertDontSee('Карибский бассейн');
+    }
+
+    public function test_china_quick_link_searches_china_cruises(): void
+    {
+        $this->get('/landingcruise?type=sea&country=90')
+            ->assertOk()
+            ->assertSee('Найдено')
+            ->assertSee('Круизы из Китая');
+
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), '/cruises')
+                && ($request['type'] ?? null) === 'sea'
+                && (string) ($request['startCountry'] ?? '') === '90';
+        });
+    }
+
+    public function test_visa_free_quick_link_searches_visa_free_cruises(): void
+    {
+        $this->get('/landingcruise?visa=1')
+            ->assertOk()
+            ->assertSee('Найдено')
+            ->assertSee('Круизы без визы');
+
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), '/cruises')
+                && (string) ($request['noVisa'] ?? '') === '1'
+                && empty($request['type'])
+                && (string) ($request['limit'] ?? '') === '12';
+        });
+    }
+
+    public function test_russian_group_quick_link_searches_russian_groups(): void
+    {
+        $this->get('/landingcruise?group=1')
+            ->assertOk()
+            ->assertSee('Найдено')
+            ->assertSee('Русские группы');
+
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), '/cruises')
+                && (string) ($request['isRussianGroup'] ?? '') === '1'
+                && empty($request['type'])
+                && (string) ($request['limit'] ?? '') === '12';
+        });
     }
 
     public function test_sea_tab_searches_sea_cruises(): void

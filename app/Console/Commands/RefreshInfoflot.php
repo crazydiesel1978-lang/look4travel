@@ -13,7 +13,7 @@ class RefreshInfoflot extends Command
 {
     protected $signature = 'infoflot:refresh';
 
-    protected $description = 'Раз в сутки прогревает снимок Infoflot: море, реки России и реки мира';
+    protected $description = 'Раз в сутки прогревает снимок Infoflot: Китай, Нил, без визы и русские группы';
 
     public function handle(CruiseCatalog $catalog, InfoflotClient $client, InfoflotSnapshot $snapshot): int
     {

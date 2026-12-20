@@ -23,7 +23,7 @@ class HomePageTest extends TestCase
             'services.infoflot.key' => 'test-key',
             'services.infoflot.url' => 'https://restapi.infoflot.com',
         ]);
-        Cache::forget('infoflot.home.nearest.v4');
+        Cache::forget('infoflot.home.nearest.v5');
         Http::fake([
             'https://restapi.infoflot.com/*' => Http::response(['data' => []], 200),
         ]);
@@ -99,7 +99,7 @@ class HomePageTest extends TestCase
         $response->assertSee('look4travel-cookie-consent', false);
     }
 
-    public function test_home_shows_nearest_sea_and_river_cruises(): void
+    public function test_home_shows_nearest_quick_link_cruises(): void
     {
         $card = [
             'id' => 101,
@@ -123,37 +123,45 @@ class HomePageTest extends TestCase
             'photo' => 'https://example.com/china-cruise.jpg',
             'type' => 'Море',
         ];
-        $riverRu = ['id' => 202, 'title' => 'Москва и Углич', 'routeTitle' => 'Москва — Углич', 'ship' => 'Мстислав Ростропович'] + $card;
-        $riverRu['route'] = 'Москва – Углич';
-        $riverRu['price'] = 112000;
-        $riverRu['photo'] = 'https://example.com/river-ru-cruise.jpg';
-        $riverRu['type'] = 'Река';
-        $riverWorld = ['id' => 303, 'title' => 'Луксор и Асуан', 'routeTitle' => 'Луксор — Асуан', 'ship' => 'Nile Legend'] + $card;
-        $riverWorld['route'] = 'Луксор – Асуан';
-        $riverWorld['price'] = 76000;
-        $riverWorld['photo'] = 'https://example.com/river-world-cruise.jpg';
-        $riverWorld['type'] = 'Река';
+        $nile = ['id' => 202, 'title' => 'Луксор и Асуан', 'routeTitle' => 'Луксор — Асуан', 'ship' => 'Nile Legend'] + $card;
+        $nile['route'] = 'Луксор – Асуан';
+        $nile['price'] = 112000;
+        $nile['photo'] = 'https://example.com/nile-cruise.jpg';
+        $nile['type'] = 'Река';
+        $visa = ['id' => 303, 'title' => 'Стамбул без визы', 'routeTitle' => 'Стамбул — Кушадасы', 'ship' => 'Costa Venezia'] + $card;
+        $visa['route'] = 'Стамбул – Кушадасы';
+        $visa['price'] = 76000;
+        $visa['photo'] = 'https://example.com/visa-cruise.jpg';
+        $group = ['id' => 404, 'title' => 'Волга русской группой', 'routeTitle' => 'Москва — Углич', 'ship' => 'Мстислав Ростропович'] + $card;
+        $group['route'] = 'Москва – Углич';
+        $group['price'] = 64000;
+        $group['photo'] = 'https://example.com/group-cruise.jpg';
+        $group['type'] = 'Река';
 
-        $this->mock(\App\Services\Infoflot\CruiseCatalog::class, function ($mock) use ($card, $riverRu, $riverWorld) {
+        $this->mock(\App\Services\Infoflot\CruiseCatalog::class, function ($mock) use ($card, $nile, $visa, $group) {
             $mock->shouldReceive('homeNearest')->once()->andReturn([
-                'sea' => [$card, $card, $card, $card],
-                'riverRu' => [$riverRu, $riverRu, $riverRu, $riverRu],
-                'riverWorld' => [$riverWorld, $riverWorld, $riverWorld, $riverWorld],
+                'china' => [$card, $card, $card, $card],
+                'nile' => [$nile, $nile, $nile, $nile],
+                'visaFree' => [$visa, $visa, $visa, $visa],
+                'russianGroup' => [$group, $group, $group, $group],
             ]);
         });
 
         $this->get('/')
             ->assertOk()
             ->assertSee('Ближайшие')
-            ->assertSee('Морские круизы')
-            ->assertSee('Речные по России')
-            ->assertSee('Речные по миру')
+            ->assertSee('Круизы из Китая')
+            ->assertSee('Круизы по Нилу')
+            ->assertSee('Круизы без визы')
+            ->assertSee('Русские группы')
             ->assertSee('Шанхай — о. Чеджу')
-            ->assertSee('Москва — Углич')
             ->assertSee('Луксор — Асуан')
+            ->assertSee('Стамбул — Кушадасы')
+            ->assertSee('Москва — Углич')
             ->assertSee('MSC Bellissima')
-            ->assertSee('Мстислав Ростропович')
             ->assertSee('Nile Legend')
+            ->assertSee('Costa Venezia')
+            ->assertSee('Мстислав Ростропович')
             ->assertSee('Ближайшие', false)
             ->assertSee('события', false)
             ->assertSee('Все концерты и шоу')
