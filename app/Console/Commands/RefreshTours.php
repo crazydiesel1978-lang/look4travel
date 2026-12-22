@@ -15,14 +15,15 @@ class RefreshTours extends Command
 
     public function handle(TourImporter $importer): int
     {
-        $tours = Tour::query()->whereNotNull('source_url')->get();
-        if ($tours->isEmpty()) {
+        $query = Tour::query()->whereNotNull('source_url')->orderBy('id');
+        if (! $query->exists()) {
             $this->info('Туров со ссылкой источника нет.');
 
             return self::SUCCESS;
         }
 
-        foreach ($tours as $tour) {
+        foreach ($query->cursor() as $tour) {
+            $fresh = null;
             try {
                 $importer->import($tour->source_url, $tour);
                 $fresh = $tour->fresh();
@@ -30,6 +31,9 @@ class RefreshTours extends Command
             } catch (TourParseException $exception) {
                 $this->error($tour->title.': '.$exception->getMessage());
             }
+
+            unset($tour, $fresh);
+            gc_collect_cycles();
         }
 
         return self::SUCCESS;

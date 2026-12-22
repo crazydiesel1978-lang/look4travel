@@ -33,8 +33,8 @@ return [
         'key' => env('INFOFLOT_KEY'),
         // Web requests serve catalog/home/detail from cache only; cron warms the cache.
         'live_http' => filter_var(env('INFOFLOT_LIVE_HTTP', false), FILTER_VALIDATE_BOOL),
-        // Search with filters may still call Infoflot from HTTP when true.
-        'search_live' => filter_var(env('INFOFLOT_SEARCH_LIVE', true), FILTER_VALIDATE_BOOL),
+        // Search with filters calls Infoflot from HTTP only when true. Default: local snapshot.
+        'search_live' => filter_var(env('INFOFLOT_SEARCH_LIVE', false), FILTER_VALIDATE_BOOL),
         'cache_ttl' => [
             'home' => (int) env('INFOFLOT_CACHE_HOME', 129600),
             'page' => (int) env('INFOFLOT_CACHE_PAGE', 129600),

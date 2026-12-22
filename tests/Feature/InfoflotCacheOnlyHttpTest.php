@@ -132,4 +132,50 @@ class InfoflotCacheOnlyHttpTest extends TestCase
         $this->assertSame([], $page['results']['items'] ?? []);
         Http::assertNothingSent();
     }
+
+    public function test_search_uses_local_snapshot_without_api(): void
+    {
+        config(['services.infoflot.search_live' => false]);
+        Cache::put(CruiseCatalog::CATALOG_CACHE_KEY, [
+            [
+                'id' => 77,
+                'title' => 'Нил',
+                'route' => 'Луксор — Асуан',
+                'routeNote' => 'Египет',
+                'type' => 'Реки Европы',
+                'direction' => 'nile',
+                'city' => 'Луксор',
+                'cityId' => 12,
+                'shipId' => 5,
+                'nights' => 7,
+                'start' => '10.05.2027',
+                'visaFree' => true,
+                'russianGroup' => true,
+                'price' => 90000,
+                'photo' => '/storage/cruises/nile.webp',
+            ],
+            [
+                'id' => 88,
+                'title' => 'Балтика',
+                'route' => 'Санкт-Петербург',
+                'type' => 'Море',
+                'direction' => 'sea',
+                'city' => 'Санкт-Петербург',
+                'cityId' => 1,
+                'shipId' => 9,
+                'nights' => 7,
+                'start' => '12.06.2027',
+                'visaFree' => false,
+                'russianGroup' => false,
+                'price' => 80000,
+                'photo' => '/storage/cruises/sea.webp',
+            ],
+        ], 3600);
+
+        $page = app(CruiseCatalog::class)->page(['type' => 'riverForeign', 'river' => '96']);
+
+        $this->assertTrue($page['searching']);
+        $this->assertSame([77], array_column($page['results']['items'] ?? [], 'id'));
+        Http::assertNothingSent();
+    }
 }

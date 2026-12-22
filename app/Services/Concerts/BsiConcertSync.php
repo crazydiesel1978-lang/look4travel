@@ -3,6 +3,8 @@
 namespace App\Services\Concerts;
 
 use App\Support\ConcertCatalog;
+use App\Support\ImportedText;
+use GdImage;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -363,22 +365,50 @@ class BsiConcertSync
             + min(50, mb_strlen((string) ($event['about'] ?? '')) / 10);
     }
 
+    public function optimizeStoredImages(): int
+    {
+        $events = ConcertCatalog::all();
+        $changed = 0;
+
+        foreach ($events as &$event) {
+            foreach (['hero_image', 'scheme_image'] as $key) {
+                $current = (string) ($event[$key] ?? '');
+                $optimized = $this->optimizeLocalImage($current);
+                if ($optimized !== '' && $optimized !== $current) {
+                    $event[$key] = $optimized;
+                    $changed++;
+                }
+            }
+            gc_collect_cycles();
+        }
+        unset($event);
+
+        if ($changed > 0) {
+            ConcertCatalog::store($events);
+        }
+
+        return $changed;
+    }
+
     private function storeImage(?string $remoteUrl, string $slug, string $kind): string
     {
         $remoteUrl = trim((string) $remoteUrl);
+        $relativeWebp = '/images/concerts/'.$slug.'-'.$kind.'.webp';
+        $absoluteWebp = public_path($relativeWebp);
+        if (is_file($absoluteWebp) && filesize($absoluteWebp) > 1024) {
+            return $relativeWebp;
+        }
+
+        $existing = $this->existingConcertImage($slug, $kind);
+        if ($existing !== '') {
+            $optimized = $this->optimizeLocalImage($existing);
+            if ($optimized !== '') {
+                return $optimized;
+            }
+        }
+
         if ($remoteUrl === '' || str_starts_with($remoteUrl, 'data:')) {
-            return '';
-        }
-
-        $extension = strtolower(pathinfo(parse_url($remoteUrl, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION) ?: 'jpg');
-        if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
-            $extension = 'jpg';
-        }
-
-        $relative = '/images/concerts/'.$slug.'-'.$kind.'.'.$extension;
-        $absolute = public_path($relative);
-        if (is_file($absolute) && filesize($absolute) > 1024) {
-            return $relative;
+            return $existing;
         }
 
         try {
@@ -386,17 +416,104 @@ class BsiConcertSync
                 ->withHeaders(['User-Agent' => 'Look4travelConcertBot/1.0 (+https://look4travel.ru)'])
                 ->get($remoteUrl);
             if (! $response->successful()) {
-                return is_file($absolute) ? $relative : '';
+                return $existing;
             }
-            if (! is_dir(dirname($absolute))) {
-                mkdir(dirname($absolute), 0775, true);
+
+            $binary = $response->body();
+            if ($binary === '' || strlen($binary) > 8_000_000) {
+                return $existing;
             }
-            file_put_contents($absolute, $response->body());
+
+            if (! is_dir(dirname($absoluteWebp))) {
+                mkdir(dirname($absoluteWebp), 0775, true);
+            }
+
+            if ($this->writeWebp($binary, $absoluteWebp)) {
+                unset($binary);
+
+                return $relativeWebp;
+            }
+
+            unset($binary);
+        } catch (Throwable) {
+            return $existing;
+        }
+
+        return $existing;
+    }
+
+    private function existingConcertImage(string $slug, string $kind): string
+    {
+        foreach (['webp', 'jpg', 'jpeg', 'png', 'gif'] as $extension) {
+            $relative = '/images/concerts/'.$slug.'-'.$kind.'.'.$extension;
+            $absolute = public_path($relative);
+            if (is_file($absolute) && filesize($absolute) > 1024) {
+                return $relative;
+            }
+        }
+
+        return '';
+    }
+
+    private function optimizeLocalImage(string $relative): string
+    {
+        $relative = trim($relative);
+        if ($relative === '' || ! str_starts_with($relative, '/images/concerts/')) {
+            return $relative;
+        }
+
+        $absolute = public_path($relative);
+        if (! is_file($absolute)) {
+            return $relative;
+        }
+
+        $webpRelative = preg_replace('/\.(jpe?g|png|gif|webp)$/i', '.webp', $relative) ?? $relative;
+        $webpAbsolute = public_path($webpRelative);
+        if (str_ends_with(strtolower($relative), '.webp') && filesize($absolute) > 1024) {
+            return $relative;
+        }
+        if (is_file($webpAbsolute) && filesize($webpAbsolute) > 1024) {
+            if ($absolute !== $webpAbsolute) {
+                @unlink($absolute);
+            }
+
+            return $webpRelative;
+        }
+
+        $binary = (string) file_get_contents($absolute);
+        if ($binary === '' || ! $this->writeWebp($binary, $webpAbsolute)) {
+            unset($binary);
 
             return $relative;
-        } catch (Throwable) {
-            return is_file($absolute) ? $relative : '';
         }
+        unset($binary);
+
+        if ($absolute !== $webpAbsolute) {
+            @unlink($absolute);
+        }
+
+        return $webpRelative;
+    }
+
+    private function writeWebp(string $binary, string $absolute): bool
+    {
+        $source = @imagecreatefromstring($binary);
+        if (! $source instanceof GdImage) {
+            return false;
+        }
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $targetWidth = min(1200, max(1, $width));
+        $targetHeight = max(1, (int) round($height * $targetWidth / max(1, $width)));
+        $target = imagecreatetruecolor($targetWidth, $targetHeight);
+        imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+        unset($source);
+
+        $ok = imagewebp($target, $absolute, 78);
+        unset($target);
+
+        return $ok && is_file($absolute) && filesize($absolute) > 32;
     }
 
     private function guessCategory(string $title): string
@@ -463,9 +580,8 @@ class BsiConcertSync
     private function plainText(string $html): string
     {
         $text = preg_replace('#<(script|style)[^>]*>.*?</\1>#is', ' ', $html) ?? $html;
-        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
-        return trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+        return ImportedText::line($text) ?? '';
     }
 
     private function firstMatch(string $html, string $pattern): ?string

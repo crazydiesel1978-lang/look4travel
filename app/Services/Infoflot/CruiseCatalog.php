@@ -2,6 +2,7 @@
 
 namespace App\Services\Infoflot;
 
+use App\Services\Tours\PhotoStore;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -10,6 +11,8 @@ class CruiseCatalog
     public const HOME_CACHE_KEY = 'infoflot.home.nearest.v5';
 
     public const PAGE_CACHE_PREFIX = 'infoflot.page.v12.';
+
+    public const CATALOG_CACHE_KEY = 'infoflot.catalog.v1';
 
     public const BUTTONS_CACHE_KEY = 'infoflot.buttons.v4';
 
@@ -36,6 +39,7 @@ class CruiseCatalog
     public function __construct(
         private InfoflotClient $client,
         private InfoflotStore $store,
+        private PhotoStore $photos,
     ) {}
 
     /**
@@ -58,23 +62,31 @@ class CruiseCatalog
         $promos = 0;
 
         try {
-            $home = $this->homeNearest();
-            $page = $this->page([]);
+            $home = $this->localizeHome($this->homeNearest());
+            $this->store->put(self::HOME_CACHE_KEY, $home, $this->ttl('home'));
+            $page = $this->localizePage($this->page([]));
+            $this->store->put($this->cacheKey([]), $page, $this->ttl('page'));
             $ships = count($page['ships'] ?? []);
-            $this->store->put('infoflot.promos.v1', [], $this->ttl('page'));
+            $promos = $this->refreshPromos();
 
-            $cruiseIds = $this->collectSitemapCruiseIds($home, $page);
+            $catalog = $this->warmCatalog();
+            $cruiseIds = $this->normalizeCruiseIds(array_merge(
+                $this->collectSitemapCruiseIds($home, $page),
+                array_column($catalog, 'id'),
+            ));
             if ($cruiseIds !== []) {
                 $this->store->put('infoflot.sitemap.cruise_ids.v1', $cruiseIds, $this->ttl('page'));
             }
 
             foreach ($cruiseIds as $cruiseId) {
                 try {
-                    $this->cruise($cruiseId);
+                    $detail = $this->cruise($cruiseId);
+                    $this->store->put('infoflot.cruise.v1.'.$cruiseId, $this->localizeDetail($detail), $this->ttl('cruise'));
                     $details++;
                 } catch (InfoflotException) {
                     // Keep previous detail cache if present; skip this id.
                 }
+                gc_collect_cycles();
             }
         } finally {
             $this->forceRefresh = false;
@@ -345,6 +357,12 @@ class CruiseCatalog
         }
         $searching = $filters !== [];
         $cacheKey = $this->cacheKey($filters);
+
+        // Daytime search uses the nightly local snapshot, not a previously cached live API page.
+        if ($searching && ! $this->forceRefresh && ! $this->canFetchLive() && ! $this->canFetchSearchLive()) {
+            return $this->withDepartureCities($this->localSearchPage($filters), $filters);
+        }
+
         $cached = $this->store->get($cacheKey);
         if (! $this->forceRefresh && is_array($cached)) {
             $cached['buttons'] = $this->buttons();
@@ -385,18 +403,6 @@ class CruiseCatalog
                 'buttons' => $empty['buttons'],
                 'ships' => $empty['ships'],
             ], $filters);
-        }
-
-        // Filtered search: optional live HTTP; otherwise cache-only.
-        if ($searching && ! $this->canFetchLive() && ! $this->canFetchSearchLive()) {
-            if (is_array($cached)) {
-                $cached['buttons'] = $empty['buttons'];
-                $cached['ships'] = $this->showcaseShips($cached);
-
-                return $this->withDepartureCities($cached, $filters);
-            }
-
-            return $this->withDepartureCities($empty, $filters);
         }
 
         try {
@@ -581,6 +587,10 @@ class CruiseCatalog
             'cabins' => $this->cabins(is_array($extra['cabins'] ?? null) ? $extra['cabins'] : [], $photos),
             'schemes' => $this->schemes(is_array($extra['cabins'] ?? null) ? $extra['cabins'] : [], $shipFull),
         ];
+
+        if ($this->forceRefresh) {
+            $item = $this->localizeDetail($item);
+        }
 
         $this->store->put($cacheKey, $item, $this->ttl('cruise'));
 
@@ -1439,7 +1449,7 @@ class CruiseCatalog
 
     private function canFetchSearchLive(): bool
     {
-        return (bool) config('services.infoflot.search_live', true);
+        return (bool) config('services.infoflot.search_live', false);
     }
 
     /**
@@ -1746,7 +1756,7 @@ class CruiseCatalog
 
         // /ships?limit=100 is ~18MB and exceeds the HTTP timeout; page in smaller chunks.
         if (app()->runningInConsole()) {
-            ini_set('memory_limit', '768M');
+            ini_set('memory_limit', '384M');
         }
         $limit = 20;
         $first = null;
@@ -2101,5 +2111,285 @@ class CruiseCatalog
             : (($mod10 >= 2 && $mod10 <= 4 && ($mod100 < 12 || $mod100 > 14)) ? 'ночи' : 'ночей');
 
         return $count.' '.$word;
+    }
+
+    /**
+     * Modest nightly catalog: a few sequential pages per showcase query.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function warmCatalog(): array
+    {
+        $cards = [];
+
+        foreach (self::BUTTONS as $button) {
+            $direction = (string) ($button['bucket'] ?? '');
+            for ($page = 1; $page <= 3; $page++) {
+                try {
+                    $payload = $this->client->get('/cruises', [
+                        'limit' => 12,
+                        'page' => $page,
+                        'sort' => 'date',
+                    ] + $button['query']);
+                } catch (InfoflotException) {
+                    break;
+                }
+
+                foreach ($payload['data'] ?? [] as $cruise) {
+                    if (! is_array($cruise)) {
+                        continue;
+                    }
+                    $card = $this->localizeCard($this->card($cruise));
+                    if ($direction !== '' && empty($card['direction'])) {
+                        $card['direction'] = $direction;
+                    }
+                    $id = (int) ($card['id'] ?? 0);
+                    if ($id > 0) {
+                        $cards[$id] = $card;
+                    }
+                }
+
+                $pages = (int) ($payload['pagination']['pages']['total'] ?? $page);
+                unset($payload);
+                if ($page >= max(1, $pages)) {
+                    break;
+                }
+                gc_collect_cycles();
+            }
+        }
+
+        $list = array_values($cards);
+        if ($list !== []) {
+            $this->store->put(self::CATALOG_CACHE_KEY, $list, $this->ttl('page'));
+        }
+
+        return $list !== [] ? $list : $this->catalogCards();
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function catalogCards(): array
+    {
+        $cached = $this->store->get(self::CATALOG_CACHE_KEY);
+        if (is_array($cached) && $cached !== []) {
+            return array_values(array_filter($cached, 'is_array'));
+        }
+
+        $cards = [];
+        $home = $this->store->get(self::HOME_CACHE_KEY);
+        foreach (self::HOME_BUCKETS as $bucket) {
+            foreach ((is_array($home) ? ($home[$bucket] ?? []) : []) as $card) {
+                if (is_array($card) && isset($card['id'])) {
+                    $cards[(int) $card['id']] = $card;
+                }
+            }
+        }
+
+        $page = $this->store->get($this->cacheKey([]));
+        foreach ($this->cardsFromPage(is_array($page) ? $page : []) as $card) {
+            if (isset($card['id'])) {
+                $cards[(int) $card['id']] = $card;
+            }
+        }
+
+        return array_values($cards);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    private function localSearchPage(array $filters): array
+    {
+        $matched = [];
+        foreach ($this->catalogCards() as $card) {
+            if ($this->cardMatches($card, $filters)) {
+                $matched[] = $card;
+            }
+        }
+
+        usort($matched, function (array $a, array $b): int {
+            $left = $this->cardStart($a)?->timestamp ?? PHP_INT_MAX;
+            $right = $this->cardStart($b)?->timestamp ?? PHP_INT_MAX;
+
+            return $left <=> $right;
+        });
+
+        $page = max(1, (int) ($filters['page'] ?? 1));
+        $perPage = 12;
+        $total = count($matched);
+        $pages = max(1, (int) ceil($total / $perPage));
+        $items = array_slice($matched, ($page - 1) * $perPage, $perPage);
+
+        return [
+            'searching' => true,
+            'filters' => $filters,
+            'cities' => [],
+            'banners' => [],
+            'destinations' => [],
+            'collections' => [],
+            'results' => [
+                'loaded' => true,
+                'total' => $total,
+                'items' => $items,
+                'page' => $page,
+                'pages' => $pages,
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     * @param  array<string, mixed>  $filters
+     */
+    private function cardMatches(array $card, array $filters): bool
+    {
+        $type = $this->infoflotType($filters);
+        $cardType = mb_strtolower((string) ($card['type'] ?? ''));
+        $direction = (string) ($card['direction'] ?? '');
+        $haystack = mb_strtolower(trim(($card['title'] ?? '').' '.($card['route'] ?? '').' '.($card['routeNote'] ?? '').' '.($card['city'] ?? '')));
+
+        if ($type === 'sea' && ! str_contains($cardType, 'море') && ! in_array($direction, ['sea', 'china', 'visaFree', 'russianGroup'], true)) {
+            if ($cardType !== '') {
+                return false;
+            }
+        }
+        if ($type === 'riverAsOnMainSite' && ! str_contains($cardType, 'река') && $direction !== 'riverRu') {
+            if ($cardType !== '' || $direction !== '') {
+                return false;
+            }
+        }
+        if (in_array($type, ['riverForeignAsOnMainSite', 'riverForeign'], true)
+            && ! str_contains($cardType, 'европ')
+            && $direction !== 'riverWorld'
+            && $direction !== 'nile') {
+            if ($cardType !== '' || $direction !== '') {
+                return false;
+            }
+        }
+
+        if ((string) ($filters['country'] ?? '') === '90' && $direction !== 'china' && ! str_contains($haystack, 'кита') && ! str_contains($haystack, 'шанха')) {
+            return false;
+        }
+        if ((string) ($filters['river'] ?? '') === '96' && $direction !== 'nile' && ! str_contains($haystack, 'нил')) {
+            return false;
+        }
+        if (! empty($filters['visa']) && empty($card['visaFree'])) {
+            return false;
+        }
+        if (! empty($filters['group']) && empty($card['russianGroup'])) {
+            return false;
+        }
+        if (! empty($filters['city']) && (int) ($card['cityId'] ?? 0) !== (int) $filters['city']) {
+            return false;
+        }
+
+        $ships = $this->shipIds($filters['ship'] ?? null);
+        if ($ships !== [] && ! in_array((int) ($card['shipId'] ?? 0), $ships, true)) {
+            return false;
+        }
+
+        $start = $this->cardStart($card);
+        if (! empty($filters['from']) && $start !== null && $start->lt(Carbon::parse((string) $filters['from'])->startOfDay())) {
+            return false;
+        }
+        if (! empty($filters['to']) && $start !== null && $start->gt(Carbon::parse((string) $filters['to'])->endOfDay())) {
+            return false;
+        }
+
+        [$nightsMin, $nightsMax] = match ($filters['nights'] ?? '') {
+            '1-4' => [1, 4],
+            '5-8' => [5, 8],
+            '9-14' => [9, 14],
+            '15+' => [15, 40],
+            default => [null, null],
+        };
+        $nights = (int) ($card['nights'] ?? 0);
+        if ($nightsMin !== null && ($nights < $nightsMin || $nights > $nightsMax)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     */
+    private function cardStart(array $card): ?Carbon
+    {
+        $start = (string) ($card['start'] ?? '');
+        if (preg_match('/^\d{2}\.\d{2}\.\d{4}$/', $start) === 1) {
+            return Carbon::createFromFormat('d.m.Y', $start)?->startOfDay();
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $home
+     * @return array<string, mixed>
+     */
+    private function localizeHome(array $home): array
+    {
+        foreach (self::HOME_BUCKETS as $bucket) {
+            foreach ($home[$bucket] ?? [] as $index => $card) {
+                if (is_array($card)) {
+                    $home[$bucket][$index] = $this->localizeCard($card);
+                }
+            }
+        }
+
+        return $home;
+    }
+
+    /**
+     * @param  array<string, mixed>  $page
+     * @return array<string, mixed>
+     */
+    private function localizePage(array $page): array
+    {
+        foreach ($page['banners'] ?? [] as $index => $card) {
+            if (is_array($card)) {
+                $page['banners'][$index] = $this->localizeCard($card);
+            }
+        }
+        foreach ($page['collections'] ?? [] as $cIndex => $collection) {
+            foreach ($collection['items'] ?? [] as $iIndex => $card) {
+                if (is_array($card)) {
+                    $page['collections'][$cIndex]['items'][$iIndex] = $this->localizeCard($card);
+                }
+            }
+        }
+
+        return $page;
+    }
+
+    /**
+     * @param  array<string, mixed>  $detail
+     * @return array<string, mixed>
+     */
+    private function localizeDetail(array $detail): array
+    {
+        return $this->localizeCard($detail);
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     * @return array<string, mixed>
+     */
+    private function localizeCard(array $card): array
+    {
+        $photo = $card['photo'] ?? null;
+        if (! is_string($photo) || $photo === '' || str_starts_with($photo, '/')) {
+            return $card;
+        }
+
+        $path = $this->photos->storeRemote($photo, 'cruises', 160, 100);
+        if ($path !== null) {
+            $card['photo'] = $this->photos->publicUrl($path);
+        }
+
+        return $card;
     }
 }

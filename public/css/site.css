@@ -2018,6 +2018,34 @@ img { max-width: 100%; }
     font-weight: 700;
 }
 
+.tour-program-route {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 18px;
+    padding: 0;
+    list-style: none;
+}
+
+.tour-program-route li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 1px solid #f0d3a8;
+    border-radius: 999px;
+    background: #fff7ec;
+    color: #8a4b00;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.tour-program-route li:not(:last-child)::after {
+    content: "→";
+    color: #c9842a;
+    font-weight: 700;
+}
+
 .tour-facts {
     display: flex;
     flex-wrap: wrap;
@@ -2402,6 +2430,10 @@ img { max-width: 100%; }
     padding: 16px 18px 20px;
 }
 
+.day-content:not(:has(.day-gallery)) {
+    grid-template-columns: 1fr;
+}
+
 .gallery {
     position: relative;
     overflow: hidden;
@@ -2513,11 +2545,16 @@ img { max-width: 100%; }
     line-height: 1.6;
 }
 
-.day-text p { margin: 0 0 8px; }
+.day-text p { margin: 0 0 10px; }
 
-.day-text ul { margin: 0 0 10px; padding-left: 18px; }
+.day-text ul {
+    margin: 0 0 12px;
+    padding: 0 0 0 1.15em;
+}
 
-.day-text li + li { margin-top: 3px; }
+.day-text li + li { margin-top: 5px; }
+
+.day-text li::marker { color: #d9841a; }
 
 .chips {
     display: flex;
@@ -2630,6 +2667,109 @@ img { max-width: 100%; }
 
 .tour-list li::marker {
     color: #f97316;
+}
+
+.info-card ul {
+    margin: 0;
+    padding: 0 16px 14px 34px;
+}
+
+.info-note,
+.tour-note {
+    margin: 0 16px 14px;
+    color: #4b5563;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.hotel-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+}
+
+.hotel-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.hotel-table th,
+.hotel-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.hotel-table th {
+    color: var(--gray);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: #faf7f2;
+}
+
+.hotel-table tr:last-child td { border-bottom: 0; }
+
+.hotel-table td:nth-child(2) {
+    white-space: nowrap;
+    font-weight: 800;
+}
+
+.hotel-note {
+    margin: 12px 0 0;
+}
+
+@media (max-width: 720px) {
+    .hotel-table thead { display: none; }
+    .hotel-table,
+    .hotel-table tbody,
+    .hotel-table tr,
+    .hotel-table td {
+        display: block;
+        width: 100%;
+    }
+    .hotel-table tr {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+    }
+    .hotel-table tr:last-child { border-bottom: 0; }
+    .hotel-table td {
+        padding: 0;
+        border: 0;
+        white-space: normal;
+    }
+    .hotel-table td:nth-child(1) { font-weight: 800; }
+    .hotel-table td:nth-child(2) {
+        margin-top: 4px;
+        color: var(--gray);
+        font-size: 13px;
+    }
+    .hotel-table td:nth-child(2)::before { content: "Категория "; }
+    .hotel-table td:nth-child(3) { margin-top: 4px; }
+}
+
+.tour-notes {
+    display: grid;
+    gap: 14px;
+}
+
+.tour-note-card {
+    padding: 16px 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+}
+
+.tour-note-card h3 {
+    margin: 0 16px 10px;
+    font-size: 17px;
+}
+
+.tour-note-card .tour-list {
+    padding: 0 16px 12px 34px;
 }
 
 .program-variants {
@@ -2859,6 +2999,13 @@ img { max-width: 100%; }
 }
 
 .price-table tbody tr:nth-child(odd) { background: #fafafa; }
+
+.price-table.is-collapsed tbody tr.is-extra { display: none; }
+
+.price-more {
+    display: inline-block;
+    margin-top: 12px;
+}
 
 .price-table th {
     color: var(--gray);

@@ -5,6 +5,7 @@ namespace App\Services\Tours;
 use App\Models\Attraction;
 use App\Models\Tour;
 use App\Models\TourProgramVariant;
+use App\Support\ImportedText;
 use Illuminate\Support\Facades\DB;
 
 class TourImporter
@@ -62,13 +63,15 @@ class TourImporter
 
         $descriptions = [];
         $photoUrls = [];
-        foreach ($this->fetcher->getMany($missing) as $sightUrl => $html) {
+        foreach ($missing as $sightUrl) {
             try {
+                $html = $this->fetcher->get($sightUrl);
                 $descriptions[$sightUrl] = $parser->parsePlace($html, $sightUrl);
                 $photoUrls[$sightUrl] = $descriptions[$sightUrl]['photos'];
             } catch (TourParseException) {
                 continue;
             }
+            unset($html);
         }
 
         foreach ($this->photos->storeMany($photoUrls) as $sightUrl => $paths) {
@@ -91,16 +94,16 @@ class TourImporter
         return DB::transaction(function () use ($tour, $url, $parsed, $descriptions, $galleryPaths, $dayPhotoMap, $dayBuckets) {
             $tour->fill([
                 'source_url' => $url,
-                'title' => $parsed['title'],
-                'country' => $parsed['country'],
-                'route' => $parsed['route'],
-                'flight' => $parsed['flight'],
-                'visa' => $parsed['visa'],
+                'title' => ImportedText::line($parsed['title']) ?? $parsed['title'],
+                'country' => ImportedText::line($parsed['country'] ?? null),
+                'route' => ImportedText::line($parsed['route'] ?? null),
+                'flight' => ImportedText::line($parsed['flight'] ?? null),
+                'visa' => ImportedText::line($parsed['visa'] ?? null),
                 'nights' => $parsed['nights'],
-                'included' => $parsed['included'],
-                'excluded' => $parsed['excluded'],
-                'hotels' => $parsed['hotels'],
-                'notes' => $parsed['notes'],
+                'included' => ImportedText::block($parsed['included'] ?? null),
+                'excluded' => ImportedText::block($parsed['excluded'] ?? null),
+                'hotels' => ImportedText::block($parsed['hotels'] ?? null),
+                'notes' => ImportedText::block($parsed['notes'] ?? null),
                 'parsed_at' => now(),
             ]);
             $tour->save();
@@ -252,9 +255,9 @@ class TourImporter
         $tourDay = $tour->days()->create([
             'tour_program_variant_id' => $variantId,
             'sort' => $sort,
-            'day_label' => $day['day_label'],
-            'cities' => $day['cities'],
-            'body' => $day['body'],
+            'day_label' => ImportedText::line($day['day_label']) ?? $day['day_label'],
+            'cities' => ImportedText::line($day['cities'] ?? null),
+            'body' => ImportedText::block($day['body'] ?? null),
             'image_path' => $imagePath,
         ]);
 
@@ -294,9 +297,9 @@ class TourImporter
     {
         $attraction = Attraction::query()->firstOrNew(['source_url' => $sight['url']]);
         if (! $attraction->exists) {
-            $attraction->name = filled($parsed['name'] ?? null) ? $parsed['name'] : $sight['name'];
-            $attraction->city = $parsed['city'] ?? $sight['city'];
-            $attraction->country = $parsed['country'] ?? $sight['country'];
+            $attraction->name = ImportedText::line($parsed['name'] ?? null) ?? ImportedText::line($sight['name']) ?? $sight['name'];
+            $attraction->city = ImportedText::line($parsed['city'] ?? $sight['city'] ?? null);
+            $attraction->country = ImportedText::line($parsed['country'] ?? $sight['country'] ?? null);
             $attraction->slug = Attraction::uniqueSlug($attraction->name);
         }
 
@@ -305,20 +308,20 @@ class TourImporter
         }
 
         if (blank($attraction->description) && filled($parsed['description'] ?? null)) {
-            $attraction->description = $parsed['description'];
+            $attraction->description = ImportedText::block($parsed['description']);
         }
         if ($parsed !== null && empty($attraction->photos)) {
             $attraction->photos = $parsed['stored_photos'] ?? [];
             $attraction->photos_checked_at = now();
         }
         if (blank($attraction->city)) {
-            $attraction->city = $parsed['city'] ?? $sight['city'];
+            $attraction->city = ImportedText::line($parsed['city'] ?? $sight['city'] ?? null);
         }
         if (blank($attraction->country)) {
-            $attraction->country = $parsed['country'] ?? $sight['country'];
+            $attraction->country = ImportedText::line($parsed['country'] ?? $sight['country'] ?? null);
         }
         if (blank($attraction->name)) {
-            $attraction->name = $sight['name'];
+            $attraction->name = ImportedText::line($sight['name']) ?? $sight['name'];
         }
 
         $attraction->save();

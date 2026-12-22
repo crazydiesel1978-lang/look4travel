@@ -18,7 +18,7 @@ class RefreshInfoflot extends Command
     public function handle(CruiseCatalog $catalog, InfoflotClient $client, InfoflotSnapshot $snapshot): int
     {
         $this->info('Прогрев кеша Infoflot…');
-        ini_set('memory_limit', '768M');
+        ini_set('memory_limit', '384M');
         set_time_limit(0);
 
         if (! $client->configured()) {

@@ -2,11 +2,12 @@
 
 @php
     use App\Support\Seo;
+    use App\Support\TourCopy;
     $seoTourDescription = Seo::truncate($tour->marketingSummary(), 180);
     $seoTourImage = $tour->coverUrl() ?: '/images/logo.png';
 @endphp
 
-@section('title', $tour->title.' — Look4travel')
+@section('title', TourCopy::title($tour->title).' — Look4travel')
 @section('meta_description', $seoTourDescription)
 @section('canonical', route('tours.show', $tour, false))
 @section('og_type', 'article')
@@ -18,12 +19,12 @@
         $tourSchema = array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'TouristTrip',
-            'name' => $tour->title,
+            'name' => TourCopy::title($tour->title),
             'description' => $seoTourDescription,
             'url' => $tourUrl,
             'image' => Seo::absolute($seoTourImage),
             'touristType' => 'Leisure',
-            'itinerary' => $tour->route ?: null,
+            'itinerary' => TourCopy::route($tour->route),
             'provider' => [
                 '@type' => 'TravelAgency',
                 'name' => 'Look4travel',
@@ -36,7 +37,7 @@
         $productSchema = array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'Product',
-            'name' => $tour->title,
+            'name' => TourCopy::title($tour->title),
             'description' => $seoTourDescription,
             'url' => $tourUrl,
             'image' => Seo::absolute($seoTourImage),
@@ -71,7 +72,7 @@
         $breadcrumbSchema = Seo::breadcrumbList(array_values(array_filter([
             ['name' => 'Главная', 'url' => '/'],
             $countryPath ? ['name' => $tour->country, 'url' => $countryPath] : ['name' => 'Туры', 'url' => '/'],
-            ['name' => $tour->title, 'url' => route('tours.show', $tour, false)],
+            ['name' => TourCopy::title($tour->title), 'url' => route('tours.show', $tour, false)],
         ])));
     @endphp
     <script type="application/ld+json">{!! json_encode($tourSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
@@ -110,22 +111,15 @@
             }
         }
         $covers = array_slice(array_values(array_unique($covers)), 0, 7);
-        $includedItems = collect(preg_split('/\R/u', (string) $tour->included))
-            ->map(fn ($line) => trim(ltrim(trim($line), '•')))
-            ->filter(fn ($line) => $line !== '' && ! str_contains($line, '|'))
-            ->values();
-        $excludedItems = collect(preg_split('/\R/u', (string) $tour->excluded))
-            ->map(fn ($line) => trim(ltrim(trim($line), '•')))
-            ->filter(fn ($line) => $line !== '' && ! str_contains($line, '|'))
-            ->values();
-        $hotelItems = collect(preg_split('/\R/u', (string) $tour->hotels))
-            ->map(fn ($line) => trim(ltrim(trim($line), '•')))
-            ->filter(fn ($line) => $line !== '')
-            ->values();
-        $noteItems = collect(preg_split('/\R/u', (string) $tour->notes))
-            ->map(fn ($line) => trim(ltrim(trim($line), '•')))
-            ->filter(fn ($line) => $line !== '')
-            ->values();
+        $includedCopy = TourCopy::bullets($tour->included);
+        $excludedCopy = TourCopy::bullets($tour->excluded);
+        $includedItems = collect($includedCopy['items']);
+        $excludedItems = collect($excludedCopy['items']);
+        $hotelCopy = TourCopy::hotels($tour->hotels);
+        $noteSections = TourCopy::notes($tour->notes);
+        $routeLabel = TourCopy::route($tour->route);
+        $routeCities = TourCopy::routeCities($tour->route);
+        $tourTitle = TourCopy::title($tour->title);
         $money = fn ($usd, $rub) => [
             'usd' => \App\Models\Tour::formatMoney($usd, 'USD'),
             'rub' => \App\Models\Tour::formatMoney($rub, 'RUB'),
@@ -148,10 +142,13 @@
                 <div>
                     <a class="back-link" href="{{ route('home') }}">← Все туры</a>
                     <p class="eyebrow">{{ $tour->country ?: 'Тур' }}</p>
-                    <h1>{{ $tour->title }}</h1>
-                    <p class="tour-summary">{{ $tour->marketingSummary() }}</p>
-                    @if ($tour->route)
-                        <p class="tour-route">{{ $tour->route }}</p>
+                    <h1>{{ $tourTitle }}</h1>
+                    <p class="tour-summary">
+                        Тур в {{ $tour->country ?: 'выбранную страну' }}@if ($tour->nights), {{ $tour->nights }} ночей@endif.
+                        Подберём даты и оформим заявку под ваш бюджет.
+                    </p>
+                    @if ($routeLabel)
+                        <p class="tour-route">Маршрут: {{ $routeLabel }}</p>
                     @endif
                     <ul class="tour-facts">
                         @if ($tour->nights)
@@ -163,7 +160,7 @@
                             <li>{{ $programDays->count() }} дней в программе</li>
                         @endif
                         @if ($tour->visa)
-                            <li title="{{ $tour->visa }}">Виза: {{ \Illuminate\Support\Str::limit($tour->visa, 34) }}</li>
+                            <li>Виза: {{ TourCopy::line($tour->visa) }}</li>
                         @endif
                     </ul>
                 </div>
@@ -187,7 +184,7 @@
                         <p>Ближайший заезд <b>{{ $nextDate->format('d.m.Y') }}</b></p>
                     @endif
                     @if ($tour->flight)
-                        <p>{{ \Illuminate\Support\Str::ucfirst($tour->flight) }}</p>
+                        <p>{{ \Illuminate\Support\Str::ucfirst((string) TourCopy::line($tour->flight)) }}</p>
                     @endif
                     @if ($tour->upcomingPrices()->isNotEmpty())
                         <a class="price-card-link" href="#dates">
@@ -200,7 +197,7 @@
                         type="button"
                         data-tour-order-open
                         data-order-heading="Заказать тур"
-                        data-tour-title="{{ $tour->title }}"
+                        data-tour-title="{{ $tourTitle }}"
                         data-order-url="{{ route('tours.order', $tour) }}"
                     >Заказать</button>
                 </aside>
@@ -214,6 +211,13 @@
                         <h2>Программа тура</h2>
                         <button class="text-button" type="button" data-toggle-days>Раскрыть всё</button>
                     </div>
+                    @if ($routeCities !== [])
+                        <ol class="tour-program-route">
+                            @foreach ($routeCities as $city)
+                                <li>{{ $city }}</li>
+                            @endforeach
+                        </ol>
+                    @endif
                     <div class="program-variants">
                         @foreach ($tour->programVariants as $variant)
                             <details class="program-variant" @if ($loop->first) open @endif>
@@ -236,9 +240,16 @@
             @elseif ($programDays->isNotEmpty())
                 <section class="tour-section" id="program">
                     <div class="section-head">
-                        <h2>Программа по дням</h2>
+                        <h2>Программа тура</h2>
                         <button class="text-button" type="button" data-toggle-days>Раскрыть все</button>
                     </div>
+                    @if ($routeCities !== [])
+                        <ol class="tour-program-route">
+                            @foreach ($routeCities as $city)
+                                <li>{{ $city }}</li>
+                            @endforeach
+                        </ol>
+                    @endif
                     <div class="days">
                         @foreach ($programDays as $day)
                             @include('partials.tour-day', ['day' => $day, 'cities' => $cities, 'open' => $loop->first])
@@ -250,56 +261,100 @@
             @if ($includedItems->isNotEmpty() || $excludedItems->isNotEmpty())
                 <section class="tour-section include-grid">
                     @if ($includedItems->isNotEmpty())
-                        <details class="info-card info-yes">
+                        <details class="info-card info-yes" open>
                             <summary>Включено <span>{{ $includedItems->count() }}</span></summary>
                             <ul>
                                 @foreach ($includedItems as $item)
                                     <li>{{ $item }}</li>
                                 @endforeach
                             </ul>
+                            @foreach ($includedCopy['notes'] as $note)
+                                @foreach (\App\Support\TourCopy::sentences($note) as $sentence)
+                                    <p class="info-note">{{ $sentence }}</p>
+                                @endforeach
+                            @endforeach
                         </details>
                     @endif
                     @if ($excludedItems->isNotEmpty())
-                        <details class="info-card info-no">
+                        <details class="info-card info-no" open>
                             <summary>Не включено <span>{{ $excludedItems->count() }}</span></summary>
                             <ul>
                                 @foreach ($excludedItems as $item)
                                     <li>{{ $item }}</li>
                                 @endforeach
                             </ul>
+                            @foreach ($excludedCopy['notes'] as $note)
+                                <p class="info-note">{{ $note }}</p>
+                            @endforeach
                         </details>
                     @endif
                 </section>
             @endif
 
-            @if ($hotelItems->isNotEmpty())
+            @if ($hotelCopy['rows'] !== [] || $hotelCopy['notes'] !== [])
                 <section class="tour-section">
                     <div class="section-head">
                         <h2>Размещение по программе</h2>
                     </div>
-                    <ul class="tour-list">
-                        @foreach ($hotelItems as $item)
-                            <li>{{ $item }}</li>
-                        @endforeach
-                    </ul>
+                    @if ($hotelCopy['rows'] !== [])
+                        <div class="hotel-table-wrap">
+                            <table class="hotel-table">
+                                <thead>
+                                    <tr>
+                                        <th>Город</th>
+                                        <th>Категория</th>
+                                        <th>Отель</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($hotelCopy['rows'] as $row)
+                                        <tr>
+                                            <td>{{ $row['city'] }}</td>
+                                            <td>{{ $row['stars'] }}</td>
+                                            <td>{{ $row['name'] }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                    @foreach ($hotelCopy['notes'] as $note)
+                        <p class="tour-note hotel-note">{{ $note }}</p>
+                    @endforeach
                 </section>
             @endif
 
-            @if ($noteItems->isNotEmpty())
+            @if ($noteSections !== [])
                 <section class="tour-section">
                     <div class="section-head">
                         <h2>Дополнительно</h2>
                     </div>
-                    <ul class="tour-list">
-                        @foreach ($noteItems as $item)
-                            <li>{{ $item }}</li>
+                    <div class="tour-notes">
+                        @foreach ($noteSections as $section)
+                            <article class="tour-note-card">
+                                @if ($section['title'])
+                                    <h3>{{ $section['title'] }}</h3>
+                                @endif
+                                @if ($section['items'] !== [])
+                                    <ul class="tour-list">
+                                        @foreach ($section['items'] as $item)
+                                            <li>{{ $item }}</li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                                @foreach ($section['paragraphs'] as $paragraph)
+                                    <p class="tour-note">{{ $paragraph }}</p>
+                                @endforeach
+                            </article>
                         @endforeach
-                    </ul>
+                    </div>
                 </section>
             @endif
 
             @php
                 $datedPrices = $tour->upcomingPrices();
+                $pricePreviewLimit = 3;
+                $priceTableCollapsed = $datedPrices->count() > $pricePreviewLimit;
             @endphp
             @if ($tour->showsPriceDirectory() && $datedPrices->isNotEmpty())
                 <section class="tour-section" id="dates">
@@ -308,7 +363,7 @@
                         @include('partials.currency-switch')
                     </div>
                     <div class="price-scroll">
-                        <table class="price-table">
+                        <table class="price-table @if ($priceTableCollapsed) is-collapsed @endif" data-price-table>
                             <thead>
                                 <tr>
                                     <th>Заезд</th>
@@ -325,7 +380,10 @@
                                         $sngl = $money($price->price_sngl_usd, $price->price_sngl_rub);
                                         $trpl = $money($price->price_trpl_usd, $price->price_trpl_rub);
                                     @endphp
-                                    <tr @class(['is-new-year' => $price->isNewYearDeparture()])>
+                                    <tr @class([
+                                        'is-new-year' => $price->isNewYearDeparture(),
+                                        'is-extra' => $priceTableCollapsed && $loop->iteration > $pricePreviewLimit,
+                                    ])>
                                         <td>
                                             <b>{{ $price->depart_on?->format('d.m.Y') ?: '—' }}</b>
                                             @if ($price->isNewYearDeparture())
@@ -341,6 +399,15 @@
                             </tbody>
                         </table>
                     </div>
+                    @if ($priceTableCollapsed)
+                        <button
+                            class="text-button price-more"
+                            type="button"
+                            data-toggle-prices
+                            data-price-total="{{ $datedPrices->count() }}"
+                            aria-expanded="false"
+                        >Показать все даты · {{ $datedPrices->count() }}</button>
+                    @endif
                     @if ($room = $datedPrices->pluck('room')->filter()->first())
                         <p class="muted">Номер и питание: {{ $room }}</p>
                     @endif
@@ -437,7 +504,7 @@
                 'class' => 'dialog-gallery',
             ])
             <p class="sight-place">{{ collect([$sight->type === 'hotel' ? 'Отель' : null, $sight->city !== $sight->name ? $sight->city : null, $sight->country])->filter()->implode(' · ') }}</p>
-            <h2>{{ $sight->name }}</h2>
+            <h2>{{ TourCopy::line($sight->name) ?: $sight->name }}</h2>
             @foreach ($sight->paragraphs() as $paragraph)
                 <p>{{ $paragraph }}</p>
             @endforeach
@@ -494,6 +561,18 @@
                     const open = days.some((day) => !day.open);
                     days.forEach((day) => { day.open = open; });
                     toggle.textContent = open ? 'Свернуть всё' : 'Раскрыть всё';
+                }
+
+                const pricesToggle = event.target.closest('[data-toggle-prices]');
+                if (pricesToggle) {
+                    const table = document.querySelector('[data-price-table]');
+                    if (!table) return;
+                    const collapsed = table.classList.toggle('is-collapsed');
+                    const total = pricesToggle.dataset.priceTotal || table.querySelectorAll('tbody tr').length;
+                    pricesToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                    pricesToggle.textContent = collapsed
+                        ? 'Показать все даты · ' + total
+                        : 'Свернуть даты';
                 }
 
                 const depart = event.target.closest('[data-depart-date]');

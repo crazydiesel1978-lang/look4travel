@@ -240,8 +240,8 @@ class TourImporterTest extends TestCase
         $this->assertSame(3, $tuesday->days()->count());
         $this->assertSame(4, $friday->days()->count());
 
-        $this->assertTrue($tour->prices()->whereDate('depart_on', '2026-12-08')->where('tour_program_variant_id', $tuesday->id)->exists());
-        $this->assertTrue($tour->prices()->whereDate('depart_on', '2026-12-11')->where('tour_program_variant_id', $friday->id)->exists());
+        $this->assertTrue($tour->prices()->whereDate('depart_on', '2027-02-02')->where('tour_program_variant_id', $tuesday->id)->exists());
+        $this->assertTrue($tour->prices()->whereDate('depart_on', '2027-02-05')->where('tour_program_variant_id', $friday->id)->exists());
         $this->assertSame(120000, (int) $tour->prices()->first()->price_dbl_rub);
         $this->assertSame('от 120 000 ₽', $tour->offer('RUB'));
 
@@ -254,7 +254,7 @@ class TourImporterTest extends TestCase
             ->assertSee('Цена от')
             ->assertSee('120 000 ₽', false)
             ->assertSee('depart-calendar', false)
-            ->assertSee('data-depart-date="2026-12-08"', false);
+            ->assertSee('data-depart-date="2027-02-02"', false);
     }
 
     public function test_it_imports_itm_group_tour_with_catalog_sights(): void

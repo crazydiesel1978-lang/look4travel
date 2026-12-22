@@ -97,13 +97,13 @@ HTML;
         $this->assertSame('25 000 ₽', $event['tickets'][0]['price']);
     }
 
-    public function test_concerts_refresh_is_scheduled_daily(): void
+    public function test_sources_refresh_is_scheduled_at_night(): void
     {
         $events = collect(app('Illuminate\Console\Scheduling\Schedule')->events())
-            ->filter(fn ($event) => str_contains($event->command ?? '', 'concerts:refresh'));
+            ->filter(fn ($event) => str_contains($event->command ?? '', 'sources:refresh'));
 
         $this->assertTrue($events->isNotEmpty());
         $event = $events->first();
-        $this->assertSame('30 8 * * *', $event->expression);
+        $this->assertSame('0 2 * * *', $event->expression);
     }
 }

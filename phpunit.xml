@@ -34,6 +34,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="INFOFLOT_LIVE_HTTP" value="true"/>
+        <env name="INFOFLOT_SEARCH_LIVE" value="false"/>
         <env name="PAGE_CACHE" value="false" force="true"/>
     </php>
 </phpunit>

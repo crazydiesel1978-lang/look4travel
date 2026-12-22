@@ -47,8 +47,9 @@ class InfoflotSnapshot
         $promos = $this->store->get('infoflot.promos.v1');
         $ships = $this->store->get('infoflot.ships.raw.v1');
         $ids = $this->store->get('infoflot.sitemap.cruise_ids.v1');
+        $catalog = $this->store->get(CruiseCatalog::CATALOG_CACHE_KEY);
 
-        DB::transaction(function () use ($home, $page, $promos, $ships, $ids, $now): void {
+        DB::transaction(function () use ($home, $page, $promos, $ships, $ids, $catalog, $now): void {
             DB::table('infoflot_cruises')->delete();
             DB::table('infoflot_cruise_details')->delete();
             DB::table('infoflot_ships')->delete();
@@ -70,6 +71,11 @@ class InfoflotSnapshot
                 }
             }
             foreach ((is_array($page) ? ($page['banners'] ?? []) : []) as $card) {
+                if (is_array($card) && isset($card['id'])) {
+                    $cards[(int) $card['id']] = $card;
+                }
+            }
+            foreach (is_array($catalog) ? $catalog : [] as $card) {
                 if (is_array($card) && isset($card['id'])) {
                     $cards[(int) $card['id']] = $card;
                 }

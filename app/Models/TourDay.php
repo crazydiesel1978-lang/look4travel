@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\TourCopy;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -95,9 +96,7 @@ class TourDay extends Model
 
     private function normalize(string $text): string
     {
-        $text = str_replace("\xc2\xa0", ' ', html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-
-        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        return TourCopy::line($text) ?? '';
     }
 
     public function imageUrl(): ?string
@@ -139,7 +138,7 @@ class TourDay extends Model
 
         foreach ($this->lines() as $line) {
             $isItem = str_starts_with($line, '•');
-            $text = $isItem ? trim(ltrim($line, '• ')) : $line;
+            $text = $isItem ? (TourCopy::item(ltrim($line, '• ')) ?? '') : $line;
             $type = $isItem ? 'ul' : 'p';
             $last = array_key_last($blocks);
 
@@ -160,17 +159,19 @@ class TourDay extends Model
      */
     private function lines(): array
     {
-        $lines = preg_split('/\R/u', (string) $this->body) ?: [];
-        $clean = [];
-
-        foreach ($lines as $line) {
-            $line = trim(str_replace("\xc2\xa0", ' ', $line));
-            $line = trim(preg_replace('/\s*\|\s*$/u', '', $line) ?? $line);
-            if ($line !== '' && $line !== '|') {
-                $clean[] = $line;
+        $lines = [];
+        foreach (TourCopy::lines($this->body) as $line) {
+            $text = TourCopy::line($line) ?? '';
+            if ($text === '') {
+                continue;
             }
+            $prev = $lines === [] ? '' : $lines[array_key_last($lines)];
+            if ($prev === $text || ($prev !== '' && str_ends_with($prev, $text))) {
+                continue;
+            }
+            $lines[] = $text;
         }
 
-        return $clean;
+        return $lines;
     }
 }

@@ -88,49 +88,46 @@ class TourPageFetcher
      */
     public function getImages(array $urls): array
     {
-        $urls = array_values(array_unique(array_filter($urls)));
         $images = [];
-
-        foreach (array_chunk($urls, 6) as $chunk) {
-            $guarded = [];
-            foreach ($chunk as $url) {
-                try {
-                    $guarded[$url] = $this->guard($url);
-                } catch (TourParseException) {
-                    continue;
-                }
-            }
-
-            if ($guarded === []) {
-                continue;
-            }
-
-            $responses = Http::pool(function (Pool $pool) use ($guarded) {
-                foreach ($guarded as $key => $url) {
-                    $pool->as($key)
-                        ->withHeaders(['User-Agent' => $this->headers()['User-Agent'], 'Accept' => 'image/*'])
-                        ->withOptions(['allow_redirects' => false])
-                        ->timeout(30)
-                        ->get($url);
-                }
-            });
-
-            foreach ($guarded as $key => $url) {
-                $response = $responses[$key] ?? null;
-                if (! $response instanceof Response || ! $response->successful()) {
-                    continue;
-                }
-                if (! str_starts_with(strtolower((string) $response->header('Content-Type')), 'image/')) {
-                    continue;
-                }
-                $body = $response->body();
-                if ($body !== '' && strlen($body) <= 12_000_000) {
-                    $images[$key] = $body;
-                }
+        foreach (array_values(array_unique(array_filter($urls))) as $url) {
+            $body = $this->getImage($url);
+            if ($body !== null) {
+                $images[$url] = $body;
             }
         }
 
         return $images;
+    }
+
+    public function getImage(string $url): ?string
+    {
+        try {
+            $url = $this->guard($url);
+        } catch (TourParseException) {
+            return null;
+        }
+
+        $response = Http::withHeaders([
+            'User-Agent' => $this->headers()['User-Agent'],
+            'Accept' => 'image/*',
+        ])
+            ->withOptions(['allow_redirects' => false])
+            ->timeout(30)
+            ->get($url);
+
+        if (! $response->successful()) {
+            return null;
+        }
+        if (! str_starts_with(strtolower((string) $response->header('Content-Type')), 'image/')) {
+            return null;
+        }
+
+        $body = $response->body();
+        if ($body === '' || strlen($body) > 8_000_000) {
+            return null;
+        }
+
+        return $body;
     }
 
     public function guard(string $url): string

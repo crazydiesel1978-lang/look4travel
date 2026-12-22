@@ -49,6 +49,19 @@ class ChinaTravelParserTest extends TestCase
         $this->assertNull($parser->linkType('#program'));
     }
 
+    public function test_it_keeps_a_closing_quote_in_the_title(): void
+    {
+        $html = str_replace(
+            'Тур: &quot;Две Столицы&quot;',
+            'Тур: Гранд Тур: &quot;Китай&quot;',
+            (string) file_get_contents(dirname(__DIR__).'/Fixtures/chinatravel-tour.html'),
+        );
+
+        $parsed = (new ChinaTravelParser)->parse($html, 'https://www.chinatravel.ru/tours/grand/');
+
+        $this->assertSame('Гранд Тур: "Китай"', $parsed['title']);
+    }
+
     public function test_it_rejects_a_page_without_a_tour(): void
     {
         $this->expectException(TourParseException::class);

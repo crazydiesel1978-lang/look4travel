@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\TourCopy;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -101,7 +102,7 @@ class Tour extends Model
         }
 
         if (filled($this->route)) {
-            $chunks[] = 'Маршрут: '.$this->route.'.';
+            $chunks[] = 'Маршрут: '.TourCopy::route($this->route).'.';
         }
 
         if ($this->nights) {

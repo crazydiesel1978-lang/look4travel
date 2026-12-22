@@ -175,8 +175,13 @@ class ChinaTravelParser
     {
         $title = $this->plain($xpath->evaluate('string(//h1[contains(@class,"headline")])'));
         $title = preg_replace('/^Тур:\s*/u', '', $title) ?? $title;
+        $title = trim($title);
 
-        return trim($title, " \t\n\r\0\x0B\"«»");
+        if (preg_match('/^["«](.+)["»]$/u', $title, $match) === 1) {
+            return trim($match[1]);
+        }
+
+        return $title;
     }
 
     /**

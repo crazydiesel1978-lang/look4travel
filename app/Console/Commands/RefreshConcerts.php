@@ -19,12 +19,14 @@ class RefreshConcerts extends Command
 
         try {
             $result = $sync->sync(max(1, (int) $this->option('pages')));
+            $optimized = $sync->optimizeStoredImages();
         } catch (BsiConcertSyncException|Throwable $exception) {
             $this->error($exception->getMessage());
 
             return self::FAILURE;
         }
 
+        $this->info('Оптимизировано картинок: '.$optimized.'.');
         $this->info(sprintf(
             'Готово: всего %d, обновлено %d, новых %d, убрано дублей/устаревших %d.',
             $result['total'],

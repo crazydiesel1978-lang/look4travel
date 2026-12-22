@@ -17,7 +17,8 @@
         @php
             $highlights = $day->attractions
                 ->reject(fn ($sight) => $sight->type === 'hotel' || in_array($sight->name, $day->cityNames(), true))
-                ->pluck('name');
+                ->pluck('name')
+                ->map(fn ($name) => \App\Support\TourCopy::line($name) ?: $name);
         @endphp
         <span class="day-teaser">{{ $highlights->isNotEmpty() ? $highlights->take(3)->implode(' · ').($highlights->count() > 3 ? ' +'.($highlights->count() - 3) : '') : $day->teaser() }}</span>
         <span class="day-chevron" aria-hidden="true"></span>
@@ -35,7 +36,7 @@
                 ->sortBy(fn ($sight) => $sight->type === 'hotel' ? 1 : 0);
             foreach ($dayPlaces as $place) {
                 foreach ($place->photoUrls() as $photo) {
-                    $slides[] = ['src' => $photo, 'caption' => $place->name, 'sight' => filled($place->description) ? $place->id : null];
+                    $slides[] = ['src' => $photo, 'caption' => \App\Support\TourCopy::line($place->name) ?: $place->name, 'sight' => filled($place->description) ? $place->id : null];
                 }
             }
         @endphp
@@ -63,13 +64,13 @@
             @if ($dayCities->isNotEmpty() || $daySights->isNotEmpty())
                 <div class="chips">
                     @foreach ($dayCities as $city)
-                        <button class="chip chip-city" type="button" data-sight="{{ $city->id }}" data-image="{{ $day->imageUrl() }}">{{ $city->name }}</button>
+                        <button class="chip chip-city" type="button" data-sight="{{ $city->id }}" data-image="{{ $day->imageUrl() }}">{{ \App\Support\TourCopy::line($city->name) ?: $city->name }}</button>
                     @endforeach
                     @foreach ($daySights as $sight)
                         @if (filled($sight->description))
-                            <button class="chip @if ($sight->type === 'hotel') chip-hotel @endif" type="button" data-sight="{{ $sight->id }}" data-image="{{ $day->imageUrl() }}">{{ $sight->name }}</button>
+                            <button class="chip @if ($sight->type === 'hotel') chip-hotel @endif" type="button" data-sight="{{ $sight->id }}" data-image="{{ $day->imageUrl() }}">{{ \App\Support\TourCopy::line($sight->name) ?: $sight->name }}</button>
                         @else
-                            <span class="chip chip-plain">{{ $sight->name }}</span>
+                            <span class="chip chip-plain">{{ \App\Support\TourCopy::line($sight->name) ?: $sight->name }}</span>
                         @endif
                     @endforeach
                 </div>
