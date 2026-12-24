@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\MenuItem;
 use App\Models\SiteSetting;
 use App\Services\Mail\MailSettings;
+use App\Support\ApplyPendingMigrations;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -17,8 +18,10 @@ class AppServiceProvider extends ServiceProvider
         //
     }
 
-    public function boot(): void
+    public function boot(ApplyPendingMigrations $migrations): void
     {
+        $migrations->handle();
+
         $this->applyMailSettings();
 
         View::composer('layouts.site', function ($view): void {

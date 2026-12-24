@@ -5,6 +5,7 @@ namespace App\Services\Tours;
 use App\Models\Attraction;
 use App\Models\Tour;
 use App\Models\TourProgramVariant;
+use App\Support\ApplyPendingMigrations;
 use App\Support\ImportedText;
 use Illuminate\Support\Facades\DB;
 
@@ -18,11 +19,13 @@ class TourImporter
         private PaksParser $paks,
         private PhotoStore $photos,
         private AttractionMatcher $attractions,
+        private ApplyPendingMigrations $migrations,
     ) {}
 
     public function import(string $url, ?Tour $tour = null): Tour
     {
         set_time_limit(300);
+        $this->migrations->handle();
 
         $url = $this->fetcher->guard($url);
         $parser = $this->parserFor($url);
