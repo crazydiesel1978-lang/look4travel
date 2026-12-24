@@ -15,6 +15,7 @@ class TourImporter
         private ChinaTravelParser $chinaTravel,
         private RExpressParser $rExpress,
         private ItmGroupParser $itmGroup,
+        private PaksParser $paks,
         private PhotoStore $photos,
         private AttractionMatcher $attractions,
     ) {}
@@ -257,6 +258,7 @@ class TourImporter
             'sort' => $sort,
             'day_label' => ImportedText::line($day['day_label']) ?? $day['day_label'],
             'cities' => ImportedText::line($day['cities'] ?? null),
+            'summary' => ImportedText::line($day['summary'] ?? null),
             'body' => ImportedText::block($day['body'] ?? null),
             'image_path' => $imagePath,
         ]);
@@ -268,10 +270,15 @@ class TourImporter
 
         $haystack = trim(implode("\n", array_filter([
             $day['cities'] ?? null,
+            $day['summary'] ?? null,
             $day['body'] ?? null,
         ], fn ($value) => filled($value))));
 
-        foreach ($this->attractions->match($haystack, $country) as $attraction) {
+        $matched = $this->attractions->forDay(
+            $this->attractions->match($haystack, $country),
+            $haystack,
+        );
+        foreach ($matched as $attraction) {
             $ids['catalog:'.$attraction->id] = $attraction->getKey();
         }
 
@@ -333,7 +340,7 @@ class TourImporter
      * @param  array<string, mixed>  $parsed
      * @return array<string, mixed>
      */
-    private function ensureRExpressFromPrice(ChinaTravelParser|RExpressParser|ItmGroupParser $parser, array $parsed, string $url): array
+    private function ensureRExpressFromPrice(ChinaTravelParser|RExpressParser|ItmGroupParser|PaksParser $parser, array $parsed, string $url): array
     {
         if (! $parser instanceof RExpressParser) {
             return $parsed;
@@ -396,7 +403,7 @@ class TourImporter
         return $parsed;
     }
 
-    private function parserFor(string $url): ChinaTravelParser|RExpressParser|ItmGroupParser
+    private function parserFor(string $url): ChinaTravelParser|RExpressParser|ItmGroupParser|PaksParser
     {
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         $host = preg_replace('/^www\./', '', $host) ?? $host;
@@ -405,8 +412,9 @@ class TourImporter
             str_ends_with($host, 'r-express.ru') => $this->rExpress,
             str_ends_with($host, 'chinatravel.ru') => $this->chinaTravel,
             str_ends_with($host, 'itmgroup.ru') => $this->itmGroup,
+            str_ends_with($host, 'paks.ru') => $this->paks,
             default => throw new TourParseException(
-                'Пока разбираются ссылки China Travel, Русский Экспресс (r-express.ru) и ITM Group (itmgroup.ru).',
+                'Пока разбираются ссылки China Travel, Русский Экспресс (r-express.ru), ITM Group (itmgroup.ru) и PAKS (paks.ru).',
             ),
         };
     }

@@ -2046,6 +2046,126 @@ img { max-width: 100%; }
     font-weight: 700;
 }
 
+.tour-program-route .inline-link {
+    color: inherit;
+    font: inherit;
+}
+
+.tour-program-label {
+    margin: 18px 0 10px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.tour-short-block {
+    margin: 14px 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #f8fafc;
+    overflow: hidden;
+}
+
+.tour-short-block > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.tour-short-block > summary::-webkit-details-marker { display: none; }
+
+.tour-short-block > summary::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    transform: rotate(45deg);
+    flex: 0 0 auto;
+}
+
+.tour-short-block[open] > summary {
+    border-bottom: 1px solid var(--line);
+    background: #eef2f6;
+}
+
+.tour-short-block[open] > summary::after {
+    transform: rotate(225deg);
+}
+
+.tour-short-count {
+    margin-left: auto;
+    color: #6b7c8f;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.tour-short-block .tour-short-program {
+    padding: 12px;
+}
+
+.tour-short-program {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+    counter-reset: none;
+}
+
+.tour-short-program li {
+    display: grid;
+    grid-template-columns: 72px 260px minmax(0, 1fr);
+    gap: 10px 14px;
+    align-items: start;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.tour-short-program b {
+    color: var(--ink);
+    font-size: 13px;
+}
+
+.tour-short-place {
+    min-width: 0;
+    overflow-wrap: break-word;
+    font-weight: 800;
+    color: #16324a;
+}
+
+.tour-short-text {
+    min-width: 0;
+    overflow-wrap: break-word;
+    color: #3d5166;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.program-variant-body {
+    padding: 4px 14px 14px;
+    background: #fff;
+}
+
+@media (max-width: 720px) {
+    .tour-short-program li {
+        grid-template-columns: 72px minmax(0, 1fr);
+    }
+
+    .tour-short-text {
+        grid-column: 1 / -1;
+    }
+}
+
 .tour-facts {
     display: flex;
     flex-wrap: wrap;
@@ -2370,7 +2490,7 @@ img { max-width: 100%; }
 
 .day summary {
     display: grid;
-    grid-template-columns: 72px minmax(120px, 190px) minmax(0, 1fr) 20px;
+    grid-template-columns: 72px minmax(160px, 260px) minmax(0, 1fr) 20px;
     align-items: center;
     gap: 14px;
     padding: 10px 16px 10px 10px;
@@ -2402,7 +2522,16 @@ img { max-width: 100%; }
     text-transform: uppercase;
 }
 
-.day-title span { font-weight: 800; }
+.day-title {
+    min-width: 0;
+}
+
+.day-title span {
+    display: block;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    font-weight: 800;
+}
 
 .day-teaser {
     overflow: hidden;
@@ -5517,6 +5646,7 @@ img { max-width: 100%; }
     .tour-head-grid { grid-template-columns: 1fr; gap: 20px; }
     .day summary { grid-template-columns: 56px minmax(0, 1fr) 18px; gap: 10px; }
     .day-thumb { width: 56px; height: 42px; }
+    .day-title span { font-size: 15px; }
     .day-teaser { display: none; }
     .day-content { grid-template-columns: 1fr; padding: 12px 14px 16px; }
 }

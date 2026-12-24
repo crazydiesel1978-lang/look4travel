@@ -45,9 +45,49 @@ class AttractionMatcher
         return collect($found)->sortBy(fn (Attraction $attraction) => mb_strlen($attraction->name))->values();
     }
 
+    /**
+     * @param  Collection<int, Attraction>  $matches
+     * @return Collection<int, Attraction>
+     */
+    public function forDay(Collection $matches, ?string $text): Collection
+    {
+        $haystack = $this->normalize((string) $text);
+        if ($haystack === '') {
+            return collect();
+        }
+
+        return $matches
+            ->filter(fn (Attraction $attraction): bool => $this->fitsDay($attraction, $haystack))
+            ->values();
+    }
+
     public function flush(): void
     {
         $this->catalog = null;
+    }
+
+    private function fitsDay(Attraction $attraction, string $haystack): bool
+    {
+        if (blank($attraction->city) || $attraction->type === 'city') {
+            return true;
+        }
+
+        if ($this->contains($haystack, $this->normalize((string) $attraction->city), true)) {
+            return true;
+        }
+
+        $name = $this->normalize((string) $attraction->name);
+        if ($this->wordMatch($haystack, $name)) {
+            return true;
+        }
+
+        foreach ($this->words($name) as $word) {
+            if ($this->isProperToken($word) && $this->contains($haystack, $word, false)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

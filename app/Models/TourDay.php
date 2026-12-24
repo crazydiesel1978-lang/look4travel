@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\HtmlString;
 
-#[Fillable(['tour_id', 'tour_program_variant_id', 'sort', 'day_label', 'cities', 'body', 'image_path'])]
+#[Fillable(['tour_id', 'tour_program_variant_id', 'sort', 'day_label', 'cities', 'summary', 'body', 'image_path'])]
 class TourDay extends Model
 {
     public function tour(): BelongsTo
@@ -38,17 +38,7 @@ class TourDay extends Model
      */
     public function linkedBlocks(?string $image = null): array
     {
-        $targets = [];
-        foreach ($this->links as $link) {
-            $attraction = $link->attraction;
-            if (! $attraction || blank($attraction->description)) {
-                continue;
-            }
-            $label = $this->normalize($link->label);
-            if ($label !== '' && ! isset($targets[$label])) {
-                $targets[$label] = $attraction;
-            }
-        }
+        $targets = $this->linkTargets();
         uksort($targets, fn ($a, $b) => mb_strlen($b) <=> mb_strlen($a));
 
         $blocks = [];
@@ -122,11 +112,77 @@ class TourDay extends Model
 
     public function teaser(): ?string
     {
+        $summary = $this->brief();
+        if ($summary !== null) {
+            return mb_strimwidth($summary, 0, 90, '…');
+        }
+
         foreach ($this->lines() as $line) {
             return mb_strimwidth(ltrim($line, '• '), 0, 90, '…');
         }
 
         return null;
+    }
+
+    public function brief(): ?string
+    {
+        $summary = TourCopy::line($this->summary);
+        if ($summary !== null) {
+            return $summary;
+        }
+
+        foreach ($this->lines() as $line) {
+            return ltrim($line, '• ');
+        }
+
+        return null;
+    }
+
+    public function linkedBrief(?string $image = null): HtmlString
+    {
+        $targets = $this->linkTargets();
+        uksort($targets, fn ($a, $b) => mb_strlen($b) <=> mb_strlen($a));
+
+        return $this->linkText($this->brief() ?? '', $targets, $image);
+    }
+
+    public function linkedCities(?string $image = null): HtmlString
+    {
+        $targets = $this->linkTargets();
+        uksort($targets, fn ($a, $b) => mb_strlen($b) <=> mb_strlen($a));
+        $cities = $this->cities ?: 'Программа дня';
+
+        return $this->linkText($cities, $targets, $image);
+    }
+
+    /**
+     * @return array<string, Attraction>
+     */
+    private function linkTargets(): array
+    {
+        $targets = [];
+        foreach ($this->links as $link) {
+            $attraction = $link->attraction;
+            if (! $attraction || blank($attraction->description)) {
+                continue;
+            }
+            $label = $this->normalize($link->label);
+            if ($label !== '' && ! isset($targets[$label])) {
+                $targets[$label] = $attraction;
+            }
+        }
+
+        foreach ($this->attractions as $attraction) {
+            if (blank($attraction->description) || $attraction->type === 'hotel') {
+                continue;
+            }
+            $label = $this->normalize($attraction->name);
+            if ($label !== '' && ! isset($targets[$label])) {
+                $targets[$label] = $attraction;
+            }
+        }
+
+        return $targets;
     }
 
     /**

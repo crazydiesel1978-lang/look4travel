@@ -7,6 +7,7 @@ use App\Filament\Resources\TourResource\Pages\EditTour;
 use App\Filament\Resources\TourResource\Pages\ListTours;
 use App\Models\Tour;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
@@ -56,7 +57,7 @@ class TourResource extends Resource
                 ->required()
                 ->maxLength(2000)
                 ->columnSpanFull()
-                ->helperText('Вставьте ссылку на страницу тура. China Travel — таблица дат и цен; Русский Экспресс и ITM Group — цена «от», программа, фото и справочник достопримечательностей.'),
+                ->helperText('Вставьте ссылку на страницу тура. China Travel — таблица дат и цен; Русский Экспресс, ITM Group и PAKS — цена «от», программа, фото и справочник достопримечательностей.'),
             Tabs::make('Данные тура')
                 ->hiddenOn('create')
                 ->columnSpanFull()
@@ -161,7 +162,7 @@ class TourResource extends Resource
                                 if ($date instanceof \DateTimeInterface) {
                                     $date = $date->format('d.m.Y');
                                 } elseif (is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}/', $date)) {
-                                    $date = \Carbon\Carbon::parse($date)->format('d.m.Y');
+                                    $date = Carbon::parse($date)->format('d.m.Y');
                                 }
 
                                 $parts = array_filter([

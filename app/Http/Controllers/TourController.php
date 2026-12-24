@@ -6,6 +6,7 @@ use App\Http\Requests\TourOrderRequest;
 use App\Mail\TourOrderMail;
 use App\Models\Attraction;
 use App\Models\Tour;
+use App\Support\TourCopy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
@@ -28,7 +29,10 @@ class TourController extends Controller
             ? $tour->programVariants->flatMap->days
             : $tour->days;
 
-        $cityNames = $programDays->flatMap->cityNames()->unique()->values();
+        $cityNames = $programDays->flatMap->cityNames()
+            ->merge(TourCopy::routeCities($tour->route))
+            ->unique()
+            ->values();
 
         $cities = Attraction::query()
             ->whereIn('name', $cityNames)

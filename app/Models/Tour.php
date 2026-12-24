@@ -161,7 +161,8 @@ class Tour extends Model
         $host = strtolower((string) parse_url((string) $this->source_url, PHP_URL_HOST));
 
         return ! str_ends_with($host, 'r-express.ru')
-            && ! str_ends_with($host, 'itmgroup.ru');
+            && ! str_ends_with($host, 'itmgroup.ru')
+            && ! str_ends_with($host, 'paks.ru');
     }
 
     public function offer(string $currency): ?string

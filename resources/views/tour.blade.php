@@ -214,7 +214,13 @@
                     @if ($routeCities !== [])
                         <ol class="tour-program-route">
                             @foreach ($routeCities as $city)
-                                <li>{{ $city }}</li>
+                                <li>
+                                    @if ($cities->get($city))
+                                        <button class="inline-link inline-link-city" type="button" data-sight="{{ $cities->get($city)->id }}">{{ $city }}</button>
+                                    @else
+                                        {{ $city }}
+                                    @endif
+                                </li>
                             @endforeach
                         </ol>
                     @endif
@@ -228,10 +234,14 @@
                                     </span>
                                     <span class="program-variant-chevron" aria-hidden="true"></span>
                                 </summary>
-                                <div class="days">
-                                    @foreach ($variant->days as $day)
-                                        @include('partials.tour-day', ['day' => $day, 'cities' => $cities, 'open' => $loop->first])
-                                    @endforeach
+                                <div class="program-variant-body">
+                                    @include('partials.tour-short-program', ['days' => $variant->days])
+                                    <h3 class="tour-program-label">Полная программа</h3>
+                                    <div class="days">
+                                        @foreach ($variant->days as $day)
+                                            @include('partials.tour-day', ['day' => $day, 'cities' => $cities, 'open' => $loop->first])
+                                        @endforeach
+                                    </div>
                                 </div>
                             </details>
                         @endforeach
@@ -246,10 +256,18 @@
                     @if ($routeCities !== [])
                         <ol class="tour-program-route">
                             @foreach ($routeCities as $city)
-                                <li>{{ $city }}</li>
+                                <li>
+                                    @if ($cities->get($city))
+                                        <button class="inline-link inline-link-city" type="button" data-sight="{{ $cities->get($city)->id }}">{{ $city }}</button>
+                                    @else
+                                        {{ $city }}
+                                    @endif
+                                </li>
                             @endforeach
                         </ol>
                     @endif
+                    @include('partials.tour-short-program', ['days' => $programDays])
+                    <h3 class="tour-program-label">Полная программа</h3>
                     <div class="days">
                         @foreach ($programDays as $day)
                             @include('partials.tour-day', ['day' => $day, 'cities' => $cities, 'open' => $loop->first])
@@ -557,7 +575,7 @@
 
                 const toggle = event.target.closest('[data-toggle-days]');
                 if (toggle) {
-                    const days = [...document.querySelectorAll('.day, .program-variant')];
+                    const days = [...document.querySelectorAll('.day, .program-variant, .tour-short-block')];
                     const open = days.some((day) => !day.open);
                     days.forEach((day) => { day.open = open; });
                     toggle.textContent = open ? 'Свернуть всё' : 'Раскрыть всё';

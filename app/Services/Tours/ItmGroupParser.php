@@ -22,8 +22,9 @@ class ItmGroupParser
      *     notes: ?string,
      *     nights: ?int,
      *     photos: list<string>,
-     *     days: list<array{day_label: string, cities: ?string, body: ?string, photos: list<string>, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}>,
-     *     prices: list<array{hotel_name: ?string, stars: ?int, depart_on: ?string, room: ?string, nights: ?int, price_dbl_usd: ?float, price_dbl_rub: ?int, price_sngl_usd: ?float, price_sngl_rub: ?int, price_trpl_usd: ?float, price_trpl_rub: ?int}>
+     *     days: list<array{day_label: string, cities: ?string, summary: ?string, body: ?string, photos: list<string>, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}>,
+     *     variants: list<array{title: string, days_count: ?int, nights: ?int, weekday: ?int, weekday_label: ?string, days: list<array{day_label: string, cities: ?string, summary: ?string, body: ?string, photos: list<string>, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}>}>,
+     *     prices: list<array{hotel_name: ?string, stars: ?int, depart_on: ?string, room: ?string, nights: ?int, weekday: ?int, price_dbl_usd: ?float, price_dbl_rub: ?int, price_sngl_usd: ?float, price_sngl_rub: ?int, price_trpl_usd: ?float, price_trpl_rub: ?int}>
      * }
      */
     public function parse(string $html, string $pageUrl): array
@@ -35,10 +36,16 @@ class ItmGroupParser
         }
 
         $main = $this->mainInfo($xpath);
-        $days = $this->days($xpath, $pageUrl);
+        $programs = $this->durationPrograms($xpath);
+        $sourceDays = $this->days($xpath, $pageUrl);
+        $variants = $this->programVariants($sourceDays, $programs);
+        $days = $variants === [] ? $this->plainDays($sourceDays) : $variants[0]['days'];
         [$usd, $rub] = $this->fromPrice($xpath);
-        $nights = $main['nights'] ?? $this->nightsFromDurationText($xpath);
+        $nights = $programs[0]['nights'] ?? $main['nights'] ?? $this->nightsFromDurationText($xpath);
         $dates = $main['dates'] ?? [];
+        if ($dates === []) {
+            $dates = $this->datesFromPrograms($programs);
+        }
         if ($dates === []) {
             $dates = $this->datesFromOfferLinks($xpath);
         }
@@ -48,19 +55,21 @@ class ItmGroupParser
         }
 
         $photos = [];
-        foreach ($days as $day) {
+        foreach ($sourceDays as $day) {
             foreach ($day['photos'] as $photo) {
                 $photos[$photo] = $photo;
             }
         }
 
-        $prices = $this->pricesFromDates($dates, $usd, $rub, $nights);
+        $prices = $variants === []
+            ? $this->pricesFromDates($dates, $usd, $rub, $nights)
+            : $this->pricesFromPrograms($programs, $usd, $rub);
 
         return [
             'title' => $title,
             'country' => $main['country'] ?? $this->countryFallback($xpath, $title),
-            'route' => $main['route'] ?? null,
-            'flight' => $main['flight'] ?? $this->guessFlight($days),
+            'route' => $main['route'] ?? $this->routeFromPrograms($programs),
+            'flight' => $main['flight'] ?? $this->guessFlight($sourceDays),
             'visa' => null,
             'included' => $this->bulletBlock($xpath, 'В стоимость тура входит'),
             'excluded' => $this->bulletBlock($xpath, 'Дополнительно оплачивается'),
@@ -69,6 +78,7 @@ class ItmGroupParser
             'nights' => $nights,
             'photos' => array_values($photos),
             'days' => $days,
+            'variants' => $variants,
             'prices' => $prices,
         ];
     }
@@ -184,6 +194,7 @@ class ItmGroupParser
             if ($tag === 'h4') {
                 $heading = $this->plain($node->textContent ?? '');
                 $capture = str_contains(mb_strtolower($heading), 'проживание');
+
                 continue;
             }
             if (! $capture) {
@@ -252,6 +263,7 @@ class ItmGroupParser
             }
             if (strtolower($node->nodeName) === 'p' && str_contains($this->plain($node->textContent ?? ''), 'Экскурсии с русскоговорящим')) {
                 $capture = true;
+
                 continue;
             }
             if ($capture && strtolower($node->nodeName) === 'li') {
@@ -309,48 +321,245 @@ class ItmGroupParser
 
     /**
      * @param  list<string>  $dates
-     * @return list<array{hotel_name: ?string, stars: ?int, depart_on: ?string, room: ?string, nights: ?int, price_dbl_usd: ?float, price_dbl_rub: ?int, price_sngl_usd: ?float, price_sngl_rub: ?int, price_trpl_usd: ?float, price_trpl_rub: ?int}>
+     * @return list<array{hotel_name: ?string, stars: ?int, depart_on: ?string, room: ?string, nights: ?int, weekday: ?int, price_dbl_usd: ?float, price_dbl_rub: ?int, price_sngl_usd: ?float, price_sngl_rub: ?int, price_trpl_usd: ?float, price_trpl_rub: ?int}>
      */
-    private function pricesFromDates(array $dates, ?float $usd, ?int $rub, ?int $nights): array
+    private function pricesFromDates(array $dates, ?float $usd, ?int $rub, ?int $nights, ?int $weekday = null): array
     {
         if ($dates === []) {
             if ($usd === null && $rub === null) {
                 return [];
             }
 
-            return [[
-                'hotel_name' => null,
-                'stars' => null,
-                'depart_on' => null,
-                'room' => null,
-                'nights' => $nights,
-                'price_dbl_usd' => $usd,
-                'price_dbl_rub' => $rub,
-                'price_sngl_usd' => null,
-                'price_sngl_rub' => null,
-                'price_trpl_usd' => null,
-                'price_trpl_rub' => null,
-            ]];
+            return [$this->priceRow(null, $nights, $weekday, $usd, $rub)];
         }
 
         $prices = [];
         foreach ($dates as $departOn) {
-            $prices[] = [
-                'hotel_name' => null,
-                'stars' => null,
-                'depart_on' => $departOn,
-                'room' => null,
-                'nights' => $nights,
-                'price_dbl_usd' => $usd,
-                'price_dbl_rub' => $rub,
-                'price_sngl_usd' => null,
-                'price_sngl_rub' => null,
-                'price_trpl_usd' => null,
-                'price_trpl_rub' => null,
-            ];
+            $prices[] = $this->priceRow($departOn, $nights, $weekday, $usd, $rub);
         }
 
         return $prices;
+    }
+
+    /**
+     * @return array{hotel_name: ?string, stars: ?int, depart_on: ?string, room: ?string, nights: ?int, weekday: ?int, price_dbl_usd: ?float, price_dbl_rub: ?int, price_sngl_usd: ?float, price_sngl_rub: ?int, price_trpl_usd: ?float, price_trpl_rub: ?int}
+     */
+    private function priceRow(?string $departOn, ?int $nights, ?int $weekday, ?float $usd, ?int $rub): array
+    {
+        if ($weekday === null && $departOn !== null) {
+            $weekday = (int) (new \DateTimeImmutable($departOn))->format('w');
+        }
+
+        return [
+            'hotel_name' => null,
+            'stars' => null,
+            'depart_on' => $departOn,
+            'room' => null,
+            'nights' => $nights,
+            'weekday' => $weekday,
+            'price_dbl_usd' => $usd,
+            'price_dbl_rub' => $rub,
+            'price_sngl_usd' => null,
+            'price_sngl_rub' => null,
+            'price_trpl_usd' => null,
+            'price_trpl_rub' => null,
+        ];
+    }
+
+    /**
+     * @return list<array{title: string, days_count: int, nights: int, weekday: ?int, weekday_label: ?string, dates: list<string>, route: ?string}>
+     */
+    private function durationPrograms(DOMXPath $xpath): array
+    {
+        $programs = [];
+        foreach ($xpath->query('//h4') as $heading) {
+            if (! $heading instanceof DOMElement) {
+                continue;
+            }
+            $title = mb_strtolower($this->plain($heading->textContent ?? ''));
+            if (! str_contains($title, 'продолжительность')) {
+                continue;
+            }
+
+            $list = $heading->nextSibling;
+            while ($list !== null && ! ($list instanceof DOMElement)) {
+                $list = $list->nextSibling;
+            }
+            if ($list instanceof DOMElement && strtolower($list->nodeName) === 'ul') {
+                foreach ($xpath->query('./li', $list) as $item) {
+                    if (! $item instanceof DOMElement) {
+                        continue;
+                    }
+                    $program = $this->programFromDurationText($this->plain($item->textContent ?? ''));
+                    if ($program !== null) {
+                        $programs[] = $program;
+                    }
+                }
+            } else {
+                $program = $this->programFromDurationText($this->plain($xpath->evaluate('string(following-sibling::*[1])', $heading)));
+                if ($program !== null) {
+                    $programs[] = $program;
+                }
+            }
+        }
+
+        return $programs;
+    }
+
+    /**
+     * @return array{title: string, days_count: int, nights: int, weekday: ?int, weekday_label: ?string, dates: list<string>, route: ?string}|null
+     */
+    private function programFromDurationText(string $text): ?array
+    {
+        if (! preg_match('/(\d+)\s*дней\s*\/\s*(\d+)\s*ноч/ui', $text, $duration)) {
+            return null;
+        }
+
+        $daysCount = (int) $duration[1];
+        $nights = (int) $duration[2];
+        [$weekday, $weekdayLabel] = $this->weekdayFromText($text);
+        $dates = [];
+        if (preg_match('/с\s*(\d{2}\.\d{2}\.\d{4})\s*до\s*(\d{2}\.\d{2}\.\d{4})/ui', $text, $range)) {
+            $dates = $this->weeklyDates($range[1], $range[2], $weekday, $this->extraDates($text, $range[1], $range[2]));
+        }
+
+        $route = null;
+        if (preg_match('/:\s*([^:]+?)\s*:\s*с\s*\d{2}\.\d{2}\.\d{4}/ui', $text, $routeMatch)) {
+            $route = trim(preg_replace('/\s*-\s*/u', ' - ', $routeMatch[1]) ?? $routeMatch[1]);
+        }
+
+        return [
+            'title' => $daysCount.' дней / '.$nights.' ночей',
+            'days_count' => $daysCount,
+            'nights' => $nights,
+            'weekday' => $weekday,
+            'weekday_label' => $weekdayLabel,
+            'dates' => $dates,
+            'route' => $route,
+        ];
+    }
+
+    /**
+     * @return array{0: ?int, 1: ?string}
+     */
+    private function weekdayFromText(string $text): array
+    {
+        $weekdays = [
+            'воскресень' => [0, 'воскресеньям'],
+            'понедельник' => [1, 'понедельникам'],
+            'вторник' => [2, 'вторникам'],
+            'сред' => [3, 'средам'],
+            'четверг' => [4, 'четвергам'],
+            'пятниц' => [5, 'пятницам'],
+            'суббот' => [6, 'субботам'],
+        ];
+        $lower = mb_strtolower($text);
+        foreach ($weekdays as $needle => [$dayOfWeek, $label]) {
+            if (str_contains($lower, $needle)) {
+                return [$dayOfWeek, $label];
+            }
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * @param  list<string>  $extra
+     * @return list<string>
+     */
+    private function weeklyDates(string $from, string $to, ?int $weekday, array $extra): array
+    {
+        $start = \DateTimeImmutable::createFromFormat('!d.m.Y', $from);
+        $end = \DateTimeImmutable::createFromFormat('!d.m.Y', $to);
+        if (! $start instanceof \DateTimeImmutable || ! $end instanceof \DateTimeImmutable) {
+            return $extra;
+        }
+
+        $dates = $extra;
+        for ($cursor = $start; $cursor <= $end; $cursor = $cursor->modify('+1 day')) {
+            if ($weekday === null || (int) $cursor->format('w') === $weekday) {
+                $dates[] = $cursor->format('Y-m-d');
+            }
+        }
+
+        $dates = array_values(array_unique($dates));
+        sort($dates);
+
+        return $dates;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function extraDates(string $text, string $from, string $to): array
+    {
+        $dates = [];
+        if (! preg_match_all('/(\d{2})\.(\d{2})\.(\d{4})/u', $text, $matches, PREG_SET_ORDER)) {
+            return [];
+        }
+
+        foreach ($matches as $match) {
+            $raw = $match[1].'.'.$match[2].'.'.$match[3];
+            if ($raw === $from || $raw === $to) {
+                continue;
+            }
+            if (! checkdate((int) $match[2], (int) $match[1], (int) $match[3])) {
+                continue;
+            }
+            $dates[] = sprintf('%04d-%02d-%02d', (int) $match[3], (int) $match[2], (int) $match[1]);
+        }
+
+        return $dates;
+    }
+
+    /**
+     * @param  list<array{dates: list<string>}>  $programs
+     * @return list<string>
+     */
+    private function datesFromPrograms(array $programs): array
+    {
+        $dates = [];
+        foreach ($programs as $program) {
+            foreach ($program['dates'] as $date) {
+                $dates[] = $date;
+            }
+        }
+        $dates = array_values(array_unique($dates));
+        sort($dates);
+
+        return $dates;
+    }
+
+    /**
+     * @param  list<array{nights: int, weekday: ?int, dates: list<string>}>  $programs
+     * @return list<array{hotel_name: ?string, stars: ?int, depart_on: ?string, room: ?string, nights: ?int, weekday: ?int, price_dbl_usd: ?float, price_dbl_rub: ?int, price_sngl_usd: ?float, price_sngl_rub: ?int, price_trpl_usd: ?float, price_trpl_rub: ?int}>
+     */
+    private function pricesFromPrograms(array $programs, ?float $usd, ?int $rub): array
+    {
+        $prices = [];
+        foreach ($programs as $program) {
+            foreach ($this->pricesFromDates($program['dates'], $usd, $rub, $program['nights'], $program['weekday']) as $price) {
+                $prices[] = $price;
+            }
+        }
+
+        usort($prices, fn (array $a, array $b): int => strcmp((string) $a['depart_on'], (string) $b['depart_on']));
+
+        return $prices;
+    }
+
+    /**
+     * @param  list<array{route: ?string}>  $programs
+     */
+    private function routeFromPrograms(array $programs): ?string
+    {
+        foreach ($programs as $program) {
+            if (($program['route'] ?? null) !== null && $program['route'] !== '') {
+                return preg_replace('/\s*\([^)]*\)/', '', (string) $program['route']) ?: $program['route'];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -401,10 +610,11 @@ class ItmGroupParser
     }
 
     /**
-     * @return list<array{day_label: string, cities: ?string, body: ?string, photos: list<string>, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}>
+     * @return list<array{day_label: string, cities: ?string, summary: ?string, body: ?string, photos: list<string>, short_number: ?int, long_number: ?int, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}>
      */
     private function days(DOMXPath $xpath, string $pageUrl): array
     {
+        $shortByAnchor = $this->shortProgram($xpath);
         $days = [];
         foreach ($xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " collapsible item day ")]') as $item) {
             if (! $item instanceof DOMElement) {
@@ -412,32 +622,158 @@ class ItmGroupParser
             }
 
             $subhead = $this->plain($xpath->evaluate('string(.//*[contains(@class,"subhead")])', $item));
-            if (! preg_match('/^(?:день\s*(\d+)|(\d+)\s*день)$/ui', $subhead, $dayMatch)) {
+            $numbers = $this->dayNumbers($subhead);
+            if ($numbers === null) {
                 continue;
             }
-            $dayNumber = $dayMatch[1] !== '' ? $dayMatch[1] : $dayMatch[2];
-            $dayLabel = $dayNumber.' день';
 
             $cities = $this->plain($xpath->evaluate('string(.//*[contains(@class,"hdr")]//h2)', $item));
             $lead = $this->plain($xpath->evaluate('string(.//*[contains(@class,"lead")])', $item));
             $content = $xpath->query('.//*[contains(@class,"content")]', $item)->item(0);
             $detail = $content instanceof DOMNode ? $this->dayBody($xpath, $content) : null;
+            $anchor = $this->plain($xpath->evaluate('string(.//a[@name][1]/@name)', $item));
+            $summary = $shortByAnchor[$anchor] ?? ($lead !== '' ? $lead : null);
 
-            $bodyParts = array_filter([$lead, $detail], fn ($value) => filled($value));
+            $bodyParts = array_filter([$lead, $detail], fn ($value) => $value !== null && $value !== '');
             $body = trim(implode("\n\n", $bodyParts));
             $photos = $content instanceof DOMElement ? $this->dayPhotos($xpath, $content, $pageUrl) : [];
+            $labelNumber = $numbers['short'] ?? $numbers['long'] ?? $numbers['single'];
 
             $days[] = [
-                'day_label' => $dayLabel,
+                'day_label' => $labelNumber !== null ? $labelNumber.' день' : $subhead,
                 'cities' => $cities !== '' ? $cities : null,
+                'summary' => $summary,
                 'body' => $body !== '' ? $body : null,
                 'photos' => $photos,
+                'short_number' => $numbers['short'] ?? $numbers['single'],
+                'long_number' => $numbers['long'] ?? $numbers['single'],
                 'sights' => [],
                 'links' => [],
             ];
         }
 
         return $days;
+    }
+
+    /**
+     * @return array{single: ?int, short: ?int, long: ?int}|null
+     */
+    private function dayNumbers(string $subhead): ?array
+    {
+        if (preg_match('/^(?:день\s*(\d+)|(\d+)\s*день)$/ui', $subhead, $match)) {
+            $number = (int) ($match[1] !== '' ? $match[1] : $match[2]);
+
+            return ['single' => $number, 'short' => null, 'long' => null];
+        }
+
+        if (preg_match('/^день\s*(\d+|-)\s*\/\s*(\d+|-)/ui', $subhead, $match)) {
+            return [
+                'single' => null,
+                'short' => $match[1] === '-' ? null : (int) $match[1],
+                'long' => $match[2] === '-' ? null : (int) $match[2],
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function shortProgram(DOMXPath $xpath): array
+    {
+        $section = $this->collapsibleByHeading($xpath, 'Краткая программа по дням');
+        if (! $section instanceof DOMElement) {
+            return [];
+        }
+
+        $items = [];
+        foreach ($xpath->query('.//li', $section) as $item) {
+            if (! $item instanceof DOMElement) {
+                continue;
+            }
+            $href = $this->plain($xpath->evaluate('string(.//a[@href][1]/@href)', $item));
+            $anchor = ltrim($href, '#');
+            $text = $this->plain($xpath->evaluate('string(.//a[1])', $item));
+            if ($anchor === '' || $text === '' || ! str_starts_with($href, '#')) {
+                continue;
+            }
+            $items[$anchor] = $text;
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param  list<array{day_label: string, cities: ?string, summary: ?string, body: ?string, photos: list<string>, short_number: ?int, long_number: ?int, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}>  $sourceDays
+     * @return list<array{day_label: string, cities: ?string, summary: ?string, body: ?string, photos: list<string>, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}>
+     */
+    private function plainDays(array $sourceDays): array
+    {
+        return array_map(fn (array $day): array => $this->publicDay($day, $day['short_number'] ?? $day['long_number']), $sourceDays);
+    }
+
+    /**
+     * @param  array{day_label: string, cities: ?string, summary: ?string, body: ?string, photos: list<string>, short_number?: ?int, long_number?: ?int, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}  $day
+     * @return array{day_label: string, cities: ?string, summary: ?string, body: ?string, photos: list<string>, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}
+     */
+    private function publicDay(array $day, ?int $number): array
+    {
+        return [
+            'day_label' => $number !== null ? $number.' день' : $day['day_label'],
+            'cities' => $day['cities'],
+            'summary' => $day['summary'] ?? null,
+            'body' => $day['body'],
+            'photos' => $day['photos'],
+            'sights' => $day['sights'],
+            'links' => $day['links'],
+        ];
+    }
+
+    /**
+     * @param  list<array{day_label: string, cities: ?string, summary: ?string, body: ?string, photos: list<string>, short_number: ?int, long_number: ?int, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}>  $sourceDays
+     * @param  list<array{title: string, days_count: int, nights: int, weekday: ?int, weekday_label: ?string, dates: list<string>, route: ?string}>  $programs
+     * @return list<array{title: string, days_count: ?int, nights: ?int, weekday: ?int, weekday_label: ?string, days: list<array{day_label: string, cities: ?string, summary: ?string, body: ?string, photos: list<string>, sights: list<array{name: string, url: string, type: string, city: ?string, country: ?string}>, links: list<array{label: string, url: string}>}>}>
+     */
+    private function programVariants(array $sourceDays, array $programs): array
+    {
+        $hasDualDays = false;
+        foreach ($sourceDays as $day) {
+            if ($day['short_number'] !== $day['long_number'] || $day['short_number'] === null || $day['long_number'] === null) {
+                $hasDualDays = true;
+                break;
+            }
+        }
+        if (! $hasDualDays || count($programs) < 2) {
+            return [];
+        }
+
+        usort($programs, fn (array $a, array $b): int => $a['days_count'] <=> $b['days_count']);
+        $variants = [];
+        foreach ($programs as $index => $program) {
+            $useShort = $index === 0;
+            $days = [];
+            foreach ($sourceDays as $day) {
+                $number = $useShort ? $day['short_number'] : $day['long_number'];
+                if ($number === null) {
+                    continue;
+                }
+                $days[] = $this->publicDay($day, $number);
+            }
+            if ($days === []) {
+                continue;
+            }
+            $variants[] = [
+                'title' => $program['title'],
+                'days_count' => $program['days_count'],
+                'nights' => $program['nights'],
+                'weekday' => $program['weekday'],
+                'weekday_label' => $program['weekday_label'],
+                'days' => $days,
+            ];
+        }
+
+        return count($variants) >= 2 ? $variants : [];
     }
 
     private function dayBody(DOMXPath $xpath, DOMNode $content): ?string
@@ -454,6 +790,7 @@ class ItmGroupParser
                         $chunks[] = '• '.$text;
                     }
                 }
+
                 continue;
             }
 
