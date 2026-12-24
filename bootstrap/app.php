@@ -3,6 +3,7 @@
 use App\Http\Middleware\CachePublicPage;
 use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\NoIndexDevHost;
+use App\Http\Middleware\SyncMarkdownArticles;
 use App\Http\Middleware\ThrottleAggressiveBots;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(ForceHttps::class);
         $middleware->append(ThrottleAggressiveBots::class);
         $middleware->append(NoIndexDevHost::class);
+        $middleware->append(SyncMarkdownArticles::class);
         $middleware->append(CachePublicPage::class);
         $middleware->redirectGuestsTo('/admin/login');
         $middleware->validateCsrfTokens(except: [

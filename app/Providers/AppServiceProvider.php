@@ -6,6 +6,7 @@ use App\Models\MenuItem;
 use App\Models\SiteSetting;
 use App\Services\Mail\MailSettings;
 use App\Support\ApplyPendingMigrations;
+use App\Support\SyncMarkdownArticles;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -18,9 +19,10 @@ class AppServiceProvider extends ServiceProvider
         //
     }
 
-    public function boot(ApplyPendingMigrations $migrations): void
+    public function boot(ApplyPendingMigrations $migrations, SyncMarkdownArticles $articles): void
     {
         $migrations->handle();
+        $articles->handle();
 
         $this->applyMailSettings();
 
