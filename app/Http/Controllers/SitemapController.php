@@ -24,6 +24,7 @@ class SitemapController extends Controller
             ['loc' => Seo::canonical('/stati?destination=turkey'), 'changefreq' => 'weekly', 'priority' => '0.75', 'lastmod' => $now],
             ['loc' => Seo::canonical('/stati?destination=vietnam'), 'changefreq' => 'weekly', 'priority' => '0.75', 'lastmod' => $now],
             ['loc' => Seo::canonical('/stati?destination=thailand'), 'changefreq' => 'weekly', 'priority' => '0.75', 'lastmod' => $now],
+            ['loc' => Seo::canonical('/stati?destination=egypt'), 'changefreq' => 'weekly', 'priority' => '0.75', 'lastmod' => $now],
             ['loc' => Seo::canonical('/landingcruise'), 'changefreq' => 'daily', 'priority' => '0.8', 'lastmod' => $now],
         ];
 

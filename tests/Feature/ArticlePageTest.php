@@ -28,7 +28,7 @@ class ArticlePageTest extends TestCase
                 'body' => str_repeat("Анталья и Кемер — разные характеры отдыха.\n\n", 800),
                 'cover' => '/images/destinations/turkey.jpg',
                 'destination' => 'turkey',
-                'published_at' => now()->subDay(),
+                'published_at' => now(),
                 'is_published' => true,
                 'sort_order' => 1,
             ],
@@ -84,6 +84,26 @@ class ArticlePageTest extends TestCase
             ->assertSee('Статьи про Таиланд')
             ->assertSee('Тестовая статья про Таиланд')
             ->assertSee('/thailand', false);
+
+        Article::query()->updateOrCreate(
+            ['slug' => 'egypt-test-article'],
+            [
+                'title' => 'Тестовая статья про Египет',
+                'excerpt' => 'Краткое описание тестовой статьи про курорты Египта.',
+                'body' => str_repeat("Хургада и Шарм — разные характеры отдыха.\n\n", 800),
+                'cover' => '/images/destinations/egypt.jpg',
+                'destination' => 'egypt',
+                'published_at' => now(),
+                'is_published' => true,
+                'sort_order' => 301,
+            ],
+        );
+
+        $this->get('/stati?destination=egypt')
+            ->assertOk()
+            ->assertSee('Статьи про Египет')
+            ->assertSee('Тестовая статья про Египет')
+            ->assertSee('/egypt', false);
     }
 
     public function test_article_show_page_has_seo_and_body(): void
@@ -154,7 +174,8 @@ class ArticlePageTest extends TestCase
             ->assertSee('/stati', false)
             ->assertSee('destination=turkey', false)
             ->assertSee('destination=vietnam', false)
-            ->assertSee('destination=thailand', false);
+            ->assertSee('destination=thailand', false)
+            ->assertSee('destination=egypt', false);
     }
 
     public function test_header_contains_articles_menu_link(): void

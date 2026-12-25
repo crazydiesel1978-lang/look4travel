@@ -32,5 +32,24 @@ class SyncMarkdownArticlesTest extends TestCase
         $this->assertTrue(
             Article::query()->where('slug', 'thailand-prakticheskie-sovety')->exists(),
         );
+
+        $this->get('/stati?destination=egypt')
+            ->assertOk()
+            ->assertSee('Статьи про Египет')
+            ->assertSee('Какой курорт в Египте выбрать: Хургада, Шарм-эль-Шейх, Марса-Алам или Эль-Гуна')
+            ->assertSee('/stati/egypt-kurorty-vybor', false)
+            ->assertDontSee('Пока нет опубликованных статей.');
+
+        $this->assertSame(
+            12,
+            Article::query()->where('destination', 'egypt')->count(),
+        );
+
+        $this->get('/stati/egypt-kurorty-vybor')
+            ->assertOk()
+            ->assertSee('Какой курорт в Египте выбрать: Хургада, Шарм-эль-Шейх, Марса-Алам или Эль-Гуна')
+            ->assertSee('Египет')
+            ->assertSee('/egypt', false)
+            ->assertSee('/poleznye-ssylki/egypt', false);
     }
 }

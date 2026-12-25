@@ -117,6 +117,7 @@ class Article extends Model
             'vietnam' => '/images/destinations/vietnam.jpg',
             'turkey' => '/images/destinations/turkey.jpg',
             'thailand' => '/images/destinations/thailand.jpg',
+            'egypt' => '/images/destinations/egypt.jpg',
             default => '/images/destinations/turkey.jpg',
         };
     }
@@ -138,6 +139,10 @@ class Article extends Model
 
         if ($this->destination === 'thailand') {
             $tags = array_merge($tags, ['Таиланд', 'туры в Таиланд', 'Пхукет', 'Паттайя']);
+        }
+
+        if ($this->destination === 'egypt') {
+            $tags = array_merge($tags, ['Египет', 'туры в Египет', 'Хургада', 'Шарм-эль-Шейх']);
         }
 
         $slugTags = match ($this->slug) {
@@ -177,6 +182,18 @@ class Article extends Model
             'thailand-ekskursii' => ['экскурсии в Таиланде'],
             'thailand-ceny-byudzhet' => ['цены на Таиланд', 'бюджет тура'],
             'thailand-prakticheskie-sovety' => ['советы по Таиланду', 'связь', 'деньги'],
+            'egypt-kurorty-vybor' => ['курорты Египта', 'Хургада', 'Шарм-эль-Шейх', 'Марса-Алам', 'Эль-Гуна'],
+            'egypt-sezon-po-mesyacam' => ['сезон в Египте', 'когда ехать в Египет'],
+            'egypt-viza-vezd' => ['виза в Египет', 'e-Visa Египет', 'Sinai stamp'],
+            'egypt-hurghada' => ['Хургада', 'отели Хургады'],
+            'egypt-sharm' => ['Шарм-эль-Шейх', 'Наама-Бей'],
+            'egypt-marsa-alam' => ['Марса-Алам', 'риф Марса-Алам'],
+            'egypt-el-gouna' => ['Эль-Гуна', 'лагуны Эль-Гуны'],
+            'egypt-s-detmi' => ['Египет с детьми', 'семейный отдых'],
+            'egypt-eda' => ['еда в Египте', 'египетская кухня'],
+            'egypt-ekskursii' => ['экскурсии в Египте', 'пирамиды', 'Луксор'],
+            'egypt-ceny-byudzhet' => ['цены на Египет', 'бюджет тура'],
+            'egypt-prakticheskie-sovety' => ['советы по Египту', 'связь', 'деньги'],
             default => [],
         };
 

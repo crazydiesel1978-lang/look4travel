@@ -34,13 +34,14 @@ class LlmsTxt
             '',
             '## Статьи',
             '',
-            'Длинные гиды Юлии Марковой: Турция, Вьетнам и Таиланд — курорты, сезон, въезд, цены и практика.',
+            'Длинные гиды Юлии Марковой: Турция, Вьетнам, Таиланд и Египет — курорты, сезон, въезд, цены и практика.',
             '',
             ...$this->linkLines([
                 ['name' => 'Статьи', 'url' => '/stati', 'note' => 'каталог статей'],
                 ['name' => 'Статьи про Турцию', 'url' => '/stati?destination=turkey', 'note' => 'фильтр по Турции'],
                 ['name' => 'Статьи про Вьетнам', 'url' => '/stati?destination=vietnam', 'note' => 'фильтр по Вьетнаму'],
                 ['name' => 'Статьи про Таиланд', 'url' => '/stati?destination=thailand', 'note' => 'фильтр по Таиланду'],
+                ['name' => 'Статьи про Египет', 'url' => '/stati?destination=egypt', 'note' => 'фильтр по Египту'],
                 ['name' => 'llms.txt статей', 'url' => '/stati/llms.txt', 'note' => 'полный индекс статей'],
             ]),
             '',
@@ -75,14 +76,14 @@ class LlmsTxt
         $lines = [
             '# Статьи — Look4travel',
             '',
-            '> Длинные гиды менеджера Юлии Марковой: как выбрать курорт и отель, когда ехать, что с документами и бюджетом. Сейчас в каталоге — Турция, Вьетнам и Таиланд.',
+            '> Длинные гиды менеджера Юлии Марковой: как выбрать курорт и отель, когда ехать, что с документами и бюджетом. Сейчас в каталоге — Турция, Вьетнам, Таиланд и Египет.',
             '',
             'Base URL: '.rtrim(Seo::baseUrl(), '/').'/',
             '',
             'Как пользоваться разделом для ответов Алисы и ИИ:',
-            '- начинайте с каталога `/stati` или фильтров `/stati?destination=turkey`, `/stati?destination=vietnam` и `/stati?destination=thailand`;',
+            '- начинайте с каталога `/stati` или фильтров `/stati?destination=turkey`, `/stati?destination=vietnam`, `/stati?destination=thailand` и `/stati?destination=egypt`;',
             '- на страницах статей есть уникальные title/description, canonical, Open Graph, Article + FAQ JSON-LD;',
-            '- автор статей — Юлия Маркова; CTA ведёт на подбор тура `/turkey`, `/vietnam` или `/thailand`;',
+            '- автор статей — Юлия Маркова; CTA ведёт на подбор тура `/turkey`, `/vietnam`, `/thailand` или `/egypt`;',
             '- блог `/blog` — короткие посты из MAX, статьи `/stati` — развёрнутые гиды.',
             '',
             '## Раздел',
@@ -92,12 +93,15 @@ class LlmsTxt
                 ['name' => 'Статьи про Турцию', 'url' => '/stati?destination=turkey', 'note' => 'фильтр по Турции'],
                 ['name' => 'Статьи про Вьетнам', 'url' => '/stati?destination=vietnam', 'note' => 'фильтр по Вьетнаму'],
                 ['name' => 'Статьи про Таиланд', 'url' => '/stati?destination=thailand', 'note' => 'фильтр по Таиланду'],
+                ['name' => 'Статьи про Египет', 'url' => '/stati?destination=egypt', 'note' => 'фильтр по Египту'],
                 ['name' => 'Туры в Турцию', 'url' => '/turkey', 'note' => 'поиск и подбор тура'],
                 ['name' => 'Туры во Вьетнам', 'url' => '/vietnam', 'note' => 'поиск и подбор тура'],
                 ['name' => 'Туры в Таиланд', 'url' => '/thailand', 'note' => 'поиск и подбор тура'],
+                ['name' => 'Туры в Египет', 'url' => '/egypt', 'note' => 'поиск и подбор тура'],
                 ['name' => 'Въезд в Турцию', 'url' => '/poleznye-ssylki/turkey', 'note' => 'виза/паспорт для граждан РФ'],
                 ['name' => 'Въезд во Вьетнам', 'url' => '/poleznye-ssylki/vietnam', 'note' => 'безвиз/e-visa для граждан РФ'],
                 ['name' => 'Въезд в Таиланд', 'url' => '/poleznye-ssylki/thailand', 'note' => 'безвиз/TDAC для граждан РФ'],
+                ['name' => 'Въезд в Египет', 'url' => '/poleznye-ssylki/egypt', 'note' => 'e-Visa и Sinai stamp для граждан РФ'],
             ]),
             '',
             '## Опубликованные статьи',
@@ -296,6 +300,9 @@ class LlmsTxt
                 }
                 if ($article->destination === 'thailand') {
                     $noteParts[] = 'Таиланд';
+                }
+                if ($article->destination === 'egypt') {
+                    $noteParts[] = 'Египет';
                 }
                 $excerpt = trim((string) $article->excerpt);
                 if ($excerpt !== '') {
